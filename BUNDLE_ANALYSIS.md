@@ -38,6 +38,20 @@ bun run analyze
    - Ефект: −10 KB gzip на кожній сторінці (`date-time-range-picker` 46→41 KB,
      `separator` 30→27 KB, `switch` 31→30 KB). Тести: 59/59 pass.
 
+## 2.1. Результати гілки `develop` (етапи 1–4)
+
+| Етап | Зміна | Ефект (gzip) |
+|---|---|---|
+| 1 | `mqtt` через `await import()` в `initializeTanksAndMqtt` | −107 KB з початкового JS на `/` і `/table` |
+| 2 | Власний VFS для pdfmake: Roboto Regular + Medium, latin + cyrillic (`bun run build:pdf-fonts`) | шрифти 469 → 111 KB при експорті PDF |
+| 3 | `xlsx` 0.18.5 → `write-excel-file` | 144 → 21 KB при експорті Excel, без вразливої залежності |
+| 4 | `zod` → `zod/mini` (`src/lib/zod.ts`), одна копія `@tanstack/store` | zod 27 → 8.6 KB; store ×4 → ×1 |
+
+Початковий JS після всіх етапів: `/` **405 → 277 KB**, `/table` **412 → 294 KB**, `/journal` **325 → 308 KB**.
+
+Що лишилось із рекомендацій нижче: 3.4 (lazy `MoreDrawer`), 3.6 (date-time-range-picker),
+серверна генерація PDF / заміна pdfmake (сам `pdfmake.js` — 364 KB gzip), безпека MQTT-облікових даних.
+
 ## 3. Рекомендації (за пріоритетом)
 
 ### 🔴 Високий пріоритет
