@@ -1,5 +1,6 @@
 import type { TankMeasurement } from "@/components/tank.types";
 import { format } from "date-fns-tz";
+import { downloadPdf } from "@/lib/pdf/pdfmake";
 import type {
   Content,
   CustomTableLayout,
@@ -108,15 +109,10 @@ export const createSnapshotReportPdf = async (
   data: TankMeasurement[],
   targetDate: Date = new Date(),
 ) => {
-  const pdfMakeModule = await import("pdfmake/build/pdfmake");
-  const pdfFontsModule = await import("pdfmake/build/vfs_fonts");
-  const pdfMake = pdfMakeModule.default || pdfMakeModule;
-  const pdfFonts = pdfFontsModule.default || pdfFontsModule;
-
-  pdfMake.addVirtualFileSystem(pdfFonts);
-  await pdfMake
-    .createPdf(buildSnapshotReportDefinition(data, targetDate))
-    .download(`base_report_${format(new Date(), "dd.MM.yy_HH-mm")}.pdf`);
+  await downloadPdf(
+    buildSnapshotReportDefinition(data, targetDate),
+    `base_report_${format(new Date(), "dd.MM.yy_HH-mm")}.pdf`,
+  );
 };
 
 export function buildSnapshotReportDefinition(
