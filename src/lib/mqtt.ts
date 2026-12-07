@@ -1,4 +1,4 @@
-import mqtt from "mqtt";
+import type { IClientOptions, MqttClient } from "mqtt";
 
 import type { TankMeasurement } from "@/components/tank.types";
 /**
@@ -8,7 +8,8 @@ import type { TankMeasurement } from "@/components/tank.types";
 export async function initializeTanksAndMqtt(
   setTanks: React.Dispatch<React.SetStateAction<TankMeasurement[] | undefined>>,
   setIsConnected: React.Dispatch<React.SetStateAction<boolean>>,
-  clientRef: React.MutableRefObject<mqtt.MqttClient | null>,
+  clientRef: React.MutableRefObject<MqttClient | null>,
+  isCancelled: () => boolean = () => false,
 ) {
   try {
     if (clientRef.current && !clientRef.current.disconnected) {
@@ -16,8 +17,13 @@ export async function initializeTanksAndMqtt(
       return;
     }
 
+    // 1. Load the MQTT client lazily so it stays out of the initial bundle.
+    const { default: mqtt } = await import("mqtt");
+    // The component may have unmounted (or the effect re-run) while loading.
+    if (isCancelled() || clientRef.current) return;
+
     // 2. MQTT connection setup
-    const options: mqtt.IClientOptions = {
+    const options: IClientOptions = {
       protocol: import.meta.env.VITE_MQTT_PROTOCOL || "ws",
       host: import.meta.env.VITE_MQTT_HOST || "localhost",
       port: import.meta.env.VITE_MQTT_PORT || "8080",

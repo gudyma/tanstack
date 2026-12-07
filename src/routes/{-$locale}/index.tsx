@@ -2,7 +2,7 @@ import { createFileRoute } from "@tanstack/react-router";
 import { getIntlayer } from "intlayer";
 import { useIntlayer } from "react-intlayer";
 import { useEffect, useState, useRef } from "react";
-import mqtt from "mqtt";
+import type { MqttClient } from "mqtt";
 import { format } from "date-fns";
 import { Meter } from "@/components/ui/meter";
 import TankDrawer from "@/components/tank-drawer";
@@ -79,17 +79,24 @@ function RouteComponent() {
   const [timeDataUpdated, setTimeDataUpdated] = useState<Date>();
   const [isMuted, setIsMuted] = useState(false);
   const [isConnected, setIsConnected] = useState(false);
-  const clientRef = useRef<mqtt.MqttClient | null>(null);
+  const clientRef = useRef<MqttClient | null>(null);
 
   const rows = import.meta.env.VITE_TANKVIEW_ROWS || 2;
   const cols = import.meta.env.VITE_TANKVIEW_COLS || 3;
 
   useEffect(() => {
     if (clientRef.current) return;
-    initializeTanksAndMqtt(setTanks, setIsConnected, clientRef);
+    let cancelled = false;
+    initializeTanksAndMqtt(
+      setTanks,
+      setIsConnected,
+      clientRef,
+      () => cancelled,
+    );
 
     return () => {
       // cleanup when leaving the page
+      cancelled = true;
       clientRef.current?.removeAllListeners();
       clientRef.current?.end(true);
       clientRef.current = null;

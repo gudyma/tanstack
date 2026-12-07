@@ -9,7 +9,7 @@ import {
 } from "@/components/tank.types";
 import { initializeTanksAndMqtt } from "@/lib/mqtt";
 import { type TankInfoExtendedWithGrouping } from "@/i18n/dictionaries/columnsInterfaces";
-import mqtt from "mqtt";
+import type { MqttClient } from "mqtt";
 import { cn } from "@/lib/utils";
 
 import { exportToCSV, exportToXlsx } from "@/lib/exportUtils";
@@ -78,16 +78,23 @@ function RouteComponent() {
   >[] = [];
   const [tanks, setTanks] = useState();
   const [selectedTank, setSelectedTank] = useState<TankMeasurement>();
-  const clientRef = useRef<mqtt.MqttClient | null>(null);
+  const clientRef = useRef<MqttClient | null>(null);
   const [isConnected, setIsConnected] = useState(false);
   const [isMuted, setIsMuted] = useState(false);
   const [testcolumns, setColumns] = useState(empty);
 
   useEffect(() => {
     if (clientRef.current) return;
-    initializeTanksAndMqtt(setTanks, setIsConnected, clientRef);
+    let cancelled = false;
+    initializeTanksAndMqtt(
+      setTanks,
+      setIsConnected,
+      clientRef,
+      () => cancelled,
+    );
     return () => {
       // cleanup when leaving the page
+      cancelled = true;
       clientRef.current?.removeAllListeners();
       clientRef.current?.end(true);
       clientRef.current = null;
