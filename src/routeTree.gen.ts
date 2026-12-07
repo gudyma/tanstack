@@ -60,10 +60,7 @@ export interface FileRoutesById {
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
   fullPaths:
-    | '/{-$locale}'
-    | '/{-$locale}/journal'
-    | '/{-$locale}/table'
-    | '/{-$locale}/'
+    '/{-$locale}' | '/{-$locale}/journal' | '/{-$locale}/table' | '/{-$locale}/'
   fileRoutesByTo: FileRoutesByTo
   to: '/{-$locale}/journal' | '/{-$locale}/table' | '/{-$locale}'
   id:
