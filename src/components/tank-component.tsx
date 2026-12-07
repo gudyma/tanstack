@@ -1,10 +1,16 @@
 import { cn } from "@/lib/utils";
-import { useEffect, useId, useState, type ReactNode } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 import type { TankMeasurement } from "@/components/tank.types";
 import { TriangleAlertIcon, CircleAlertIcon } from "lucide-react";
 
 const SPEED_ARROW_PATH =
   "M288.662 352H31.338c-17.818 0-26.741-21.543-14.142-34.142l128.662-128.662c7.81-7.81 20.474-7.81 28.284 0l128.662 128.662c12.6 12.599 3.676 34.142-14.142 34.142z";
+// Exact bounds of SPEED_ARROW_PATH, so the arrow fills its box with no empty space.
+const SPEED_ARROW_VIEWBOX = "11.3 183.34 297.4 168.66";
+// The same arrow as a CSS mask: cuts the frosted-glass layer into the arrow shape.
+const SPEED_ARROW_MASK = `url("data:image/svg+xml,${encodeURIComponent(
+  `<svg xmlns='http://www.w3.org/2000/svg' viewBox='${SPEED_ARROW_VIEWBOX}' preserveAspectRatio='none'><path d='${SPEED_ARROW_PATH}'/></svg>`,
+)}")`;
 
 export default function TankComponent({
   values,
@@ -21,7 +27,6 @@ export default function TankComponent({
     : "bg-sediment";
 
   const [animate, setAnimate] = useState(false);
-  const speedArrowClipId = useId();
 
   const baseHeight: number = Number(
     values?.max_graduration_level ? values.max_graduration_level : 1,
@@ -159,27 +164,13 @@ export default function TankComponent({
     return acc;
   }, []);
 
-  const speedArrowClass = cn({
-    "pointer-events-none absolute top-1/2 transform -translate-y-1/2 -translate-x-1/2 left-1/2 w-24 md:w-28 h-auto justify-center": true,
-    "rotate-180 -translate-y-2/5":
-      values?.product_speed && values?.product_speed < 0,
-      hidden:
-        values?.product_speed === undefined ||
-        values?.product_speed === 0 ||
-        values?.product_speed === null,
-  });
+  const speed = values?.product_speed;
+  const hasSpeed = speed !== undefined && speed !== null && speed !== 0;
+  const isFalling = hasSpeed && speed < 0;
 
   useEffect(() => {
     setAnimate(!animate);
   }, [values]);
-
-  const speedClass = cn({
-    "pointer-events-none absolute top-1/2 left-1/2 z-10 -translate-x-1/2 -translate-y-1/5 w-max max-w-full rounded-lg border border-white/40 bg-background/35 px-2 py-1 text-foreground shadow-sm backdrop-blur-md backdrop-saturate-150 dark:border-white/20": true,
-    hidden:
-      values?.product_speed === undefined ||
-      values?.product_speed === 0.0 ||
-      values?.product_speed === null,
-  });
 
   return (
     <div className="static flex h-full w-full">
@@ -278,36 +269,42 @@ export default function TankComponent({
             </div>
           ))
           : null}
-        {!temperatureHangerVisible ? (
-          <div id="speed" className={speedArrowClass} aria-hidden="true">
-            <div
-              className="absolute inset-0 bg-linear-to-br from-white/60 via-white/25 to-white/10 backdrop-blur-md backdrop-saturate-150 dark:from-white/30 dark:via-white/10 dark:to-white/5"
-              style={{ clipPath: `url(#${speedArrowClipId})` }}
-            />
-            <svg
-              xmlns="http://www.w3.org/2000/svg"
-              viewBox="0 0 320 550"
-              className="relative block w-full fill-none stroke-white/70 dark:stroke-white/40"
-            >
-              <defs>
-                <clipPath id={speedArrowClipId} clipPathUnits="objectBoundingBox">
-                  <path
-                    d={SPEED_ARROW_PATH}
-                    transform={`scale(${1 / 320} ${1 / 550})`}
-                  />
-                </clipPath>
-              </defs>
-              <path
-                d={SPEED_ARROW_PATH}
-                strokeWidth="1"
-                vectorEffect="non-scaling-stroke"
+        {!temperatureHangerVisible && hasSpeed ? (
+          <div
+            id="speed"
+            className="pointer-events-none absolute top-1/2 left-1/2 z-10 aspect-[297/169] w-32 max-w-full -translate-x-1/2 -translate-y-1/2 md:w-40"
+          >
+            {/* Frosted-glass arrow; only this layer turns for a falling level. */}
+            <div className={cn("absolute inset-0", isFalling && "rotate-180")} aria-hidden="true">
+              <div
+                className="absolute inset-0 bg-linear-to-br from-white/60 via-white/25 to-white/10 backdrop-blur-md backdrop-saturate-150 dark:from-white/30 dark:via-white/10 dark:to-white/5"
+                style={{
+                  maskImage: SPEED_ARROW_MASK,
+                  maskSize: "100% 100%",
+                  maskRepeat: "no-repeat",
+                }}
               />
-            </svg>
-          </div>
-        ) : null}
-        {!temperatureHangerVisible ? (
-          <div id="speedValue" className={speedClass}>
-            <div className="flex-col w-full text-center font-bold">
+              <svg
+                xmlns="http://www.w3.org/2000/svg"
+                viewBox={SPEED_ARROW_VIEWBOX}
+                preserveAspectRatio="none"
+                className="absolute inset-0 size-full overflow-visible fill-none stroke-white/70 dark:stroke-white/40"
+              >
+                <path
+                  d={SPEED_ARROW_PATH}
+                  strokeWidth="1"
+                  vectorEffect="non-scaling-stroke"
+                />
+              </svg>
+            </div>
+            {/* Speed text sits on the wide side of the arrow and never rotates. */}
+            <div
+              id="speedValue"
+              className={cn(
+                "relative flex h-full flex-col items-center text-center text-[11px] leading-tight font-bold whitespace-nowrap text-foreground md:text-sm",
+                isFalling ? "justify-start pt-1.5" : "justify-end pb-1.5",
+              )}
+            >
               <div>{values?.product_speed_volume?.toFixed(1) ?? "-"} м³/г</div>
               <div>{values?.product_speed_mass?.toFixed(1) ?? "-"} т/г</div>
             </div>
