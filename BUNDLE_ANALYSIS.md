@@ -46,10 +46,11 @@ bun run analyze
 | 2 | Власний VFS для pdfmake: Roboto Regular + Medium, latin + cyrillic (`bun run build:pdf-fonts`) | шрифти 469 → 111 KB при експорті PDF |
 | 3 | `xlsx` 0.18.5 → `write-excel-file` | 144 → 21 KB при експорті Excel, без вразливої залежності |
 | 4 | `zod` → `zod/mini` (`src/lib/zod.ts`), одна копія `@tanstack/store` | zod 27 → 8.6 KB; store ×4 → ×1 |
+| 5 | Вміст `MoreDrawer` через `React.lazy` (`more-drawer-content.tsx`), prefetch при наведенні | `/` −77 KB, `/table` −61 KB, `/journal` −20 KB |
 
-Початковий JS після всіх етапів: `/` **405 → 277 KB**, `/table` **412 → 294 KB**, `/journal` **325 → 308 KB**.
+Початковий JS після всіх етапів: `/` **405 → 200 KB**, `/table` **412 → 233 KB**, `/journal` **325 → 288 KB**.
 
-Що лишилось із рекомендацій нижче: 3.4 (lazy `MoreDrawer`), 3.6 (date-time-range-picker),
+Що лишилось із рекомендацій нижче: 3.6 (date-time-range-picker),
 серверна генерація PDF / заміна pdfmake (сам `pdfmake.js` — 364 KB gzip), безпека MQTT-облікових даних.
 
 ## 3. Рекомендації (за пріоритетом)
