@@ -58,6 +58,8 @@ jobs:
 
       - name: Package Nitro output
         run: |
+          # Runtime configuration template, see release/.env.example
+          cp release/.env.example .output/.env.example
           cd .output
           zip -r -q "../${{ steps.version.outputs.archive }}" .
           cd ..
@@ -76,12 +78,11 @@ jobs:
           **Run:**
           \`\`\`bash
           unzip ${ARCHIVE} -d mira-web && cd mira-web
-          PORT=3000 \\
-          API_URL=http://localhost:5000 \\
-          MQTT_URL=mqtt://broker:1883 MQTT_TOPIC=calcdata \\
-          MQTT_USERNAME=... MQTT_PASSWORD=... \\
+          cp .env.example .env   # then edit .env (PowerShell: Copy-Item .env.example .env)
           bun server/index.mjs
           \`\`\`
+
+          All settings (port, API URL, MQTT broker and credentials) are described in \`.env.example\`.
           NOTES
           gh release create "$TAG" \
             "$ARCHIVE" "$ARCHIVE.sha256" \
