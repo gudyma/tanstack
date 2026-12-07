@@ -39,18 +39,11 @@ jobs:
 
       # VITE_* variables are baked into the client bundle at build time.
       # Set them under Settings → Secrets and variables → Actions → Variables.
+      # MQTT_* and API_URL are runtime settings: set them where the server runs.
       - name: Build
         run: bun run build
         env:
           VITE_API_URL: ${{ vars.VITE_API_URL }}
-          VITE_MQTT_PROTOCOL: ${{ vars.VITE_MQTT_PROTOCOL }}
-          VITE_MQTT_HOST: ${{ vars.VITE_MQTT_HOST }}
-          VITE_MQTT_PORT: ${{ vars.VITE_MQTT_PORT }}
-          VITE_MQTT_TOPIC: ${{ vars.VITE_MQTT_TOPIC }}
-          # Note: these end up in the client JS (and so in the release zip).
-          VITE_MQTT_USERNAME: ${{ secrets.VITE_MQTT_USERNAME }}
-          VITE_MQTT_PASSWORD: ${{ secrets.VITE_MQTT_PASSWORD }}
-          VITE_MQTT_RECONNECT_PERIOD: ${{ vars.VITE_MQTT_RECONNECT_PERIOD }}
           VITE_TANKVIEW_ROWS: ${{ vars.VITE_TANKVIEW_ROWS }}
           VITE_TANKVIEW_COLS: ${{ vars.VITE_TANKVIEW_COLS }}
           VITE_UI_TYPE: ${{ vars.VITE_UI_TYPE }}
@@ -83,7 +76,11 @@ jobs:
           **Run:**
           \`\`\`bash
           unzip ${ARCHIVE} -d mira-web && cd mira-web
-          PORT=3000 bun server/index.mjs
+          PORT=3000 \\
+          API_URL=http://localhost:5000 \\
+          MQTT_URL=mqtt://broker:1883 MQTT_TOPIC=calcdata \\
+          MQTT_USERNAME=... MQTT_PASSWORD=... \\
+          bun server/index.mjs
           \`\`\`
           NOTES
           gh release create "$TAG" \

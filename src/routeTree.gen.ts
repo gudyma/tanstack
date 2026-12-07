@@ -13,6 +13,7 @@ import { Route as Char123LocaleChar125RouteRouteImport } from './routes/{-$local
 import { Route as Char123LocaleChar125IndexRouteImport } from './routes/{-$locale}/index'
 import { Route as Char123LocaleChar125JournalRouteImport } from './routes/{-$locale}/journal'
 import { Route as Char123LocaleChar125TableRouteImport } from './routes/{-$locale}/table'
+import { Route as ApiTanksStreamRouteImport } from './routes/api/tanks/stream'
 
 const Char123LocaleChar125RouteRoute =
   Char123LocaleChar125RouteRouteImport.update({
@@ -38,17 +39,24 @@ const Char123LocaleChar125TableRoute =
     path: '/table',
     getParentRoute: () => Char123LocaleChar125RouteRoute,
   } as any)
+const ApiTanksStreamRoute = ApiTanksStreamRouteImport.update({
+  id: '/api/tanks/stream',
+  path: '/api/tanks/stream',
+  getParentRoute: () => rootRouteImport,
+} as any)
 
 export interface FileRoutesByFullPath {
   '/{-$locale}': typeof Char123LocaleChar125RouteRouteWithChildren
   '/{-$locale}/journal': typeof Char123LocaleChar125JournalRoute
   '/{-$locale}/table': typeof Char123LocaleChar125TableRoute
   '/{-$locale}/': typeof Char123LocaleChar125IndexRoute
+  '/api/tanks/stream': typeof ApiTanksStreamRoute
 }
 export interface FileRoutesByTo {
   '/{-$locale}/journal': typeof Char123LocaleChar125JournalRoute
   '/{-$locale}/table': typeof Char123LocaleChar125TableRoute
   '/{-$locale}': typeof Char123LocaleChar125IndexRoute
+  '/api/tanks/stream': typeof ApiTanksStreamRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
@@ -56,23 +64,34 @@ export interface FileRoutesById {
   '/{-$locale}/journal': typeof Char123LocaleChar125JournalRoute
   '/{-$locale}/table': typeof Char123LocaleChar125TableRoute
   '/{-$locale}/': typeof Char123LocaleChar125IndexRoute
+  '/api/tanks/stream': typeof ApiTanksStreamRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
   fullPaths:
-    '/{-$locale}' | '/{-$locale}/journal' | '/{-$locale}/table' | '/{-$locale}/'
+    | '/{-$locale}'
+    | '/{-$locale}/journal'
+    | '/{-$locale}/table'
+    | '/{-$locale}/'
+    | '/api/tanks/stream'
   fileRoutesByTo: FileRoutesByTo
-  to: '/{-$locale}/journal' | '/{-$locale}/table' | '/{-$locale}'
+  to:
+    | '/{-$locale}/journal'
+    | '/{-$locale}/table'
+    | '/{-$locale}'
+    | '/api/tanks/stream'
   id:
     | '__root__'
     | '/{-$locale}'
     | '/{-$locale}/journal'
     | '/{-$locale}/table'
     | '/{-$locale}/'
+    | '/api/tanks/stream'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
   Char123LocaleChar125RouteRoute: typeof Char123LocaleChar125RouteRouteWithChildren
+  ApiTanksStreamRoute: typeof ApiTanksStreamRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -105,6 +124,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof Char123LocaleChar125TableRouteImport
       parentRoute: typeof Char123LocaleChar125RouteRoute
     }
+    '/api/tanks/stream': {
+      id: '/api/tanks/stream'
+      path: '/api/tanks/stream'
+      fullPath: '/api/tanks/stream'
+      preLoaderRoute: typeof ApiTanksStreamRouteImport
+      parentRoute: typeof rootRouteImport
+    }
   }
 }
 
@@ -128,6 +154,7 @@ const Char123LocaleChar125RouteRouteWithChildren =
 
 const rootRouteChildren: RootRouteChildren = {
   Char123LocaleChar125RouteRoute: Char123LocaleChar125RouteRouteWithChildren,
+  ApiTanksStreamRoute: ApiTanksStreamRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)

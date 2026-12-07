@@ -51,7 +51,7 @@ bun run analyze
 Початковий JS після всіх етапів: `/` **405 → 200 KB**, `/table` **412 → 233 KB**, `/journal` **325 → 288 KB**.
 
 Що лишилось із рекомендацій нижче: 3.6 (date-time-range-picker),
-серверна генерація PDF / заміна pdfmake (сам `pdfmake.js` — 364 KB gzip), безпека MQTT-облікових даних.
+серверна генерація PDF / заміна pdfmake (сам `pdfmake.js` — 364 KB gzip).
 
 ## 3. Рекомендації (за пріоритетом)
 
@@ -104,6 +104,8 @@ bun run analyze
 
 ## 4. Окремо: безпека
 
-`src/lib/mqtt.ts` містить дефолтні `username`/`password` для MQTT-брокера — вони
-потрапляють у клієнтський bundle у відкритому вигляді. Варто прибрати дефолти і
-використовувати окремого read-only користувача брокера.
+✅ Вирішено (етап 6): браузер більше не підключається до MQTT-брокера напряму.
+Сервер Nitro тримає одне з'єднання з брокером (`src/server/mqtt-bridge.server.ts`)
+з обліковими даними зі змінних оточення під час запуску (`MQTT_URL`, `MQTT_USERNAME`,
+`MQTT_PASSWORD`, `MQTT_TOPIC`, `MQTT_RECONNECT_PERIOD`, `MQTT_REJECT_UNAUTHORIZED`)
+і передає дані в браузер через SSE (`/api/tanks/stream`). Бібліотеки `mqtt` у клієнті немає.
