@@ -47,7 +47,7 @@
     "tailwindcss": "^4.3.3",
     "uplot": "^1.6.32",
     "vaul": "^1.1.2",
-    "xlsx": "^0.18.5",
+    "write-excel-file": "^4.1.7",
     "zod": "^4.4.3"
   },
   "devDependencies": {
