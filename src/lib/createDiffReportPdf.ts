@@ -1,6 +1,7 @@
 import type { TankMeasurement } from "@/components/tank.types";
 import { buildTankReportDefinition } from "@/lib/createSnapshotReportPdf";
 import { format } from "date-fns-tz";
+import { downloadPdf } from "@/lib/pdf/pdfmake";
 import type { Content, ContentStack, TDocumentDefinitions } from "pdfmake/interfaces";
 
 // Kept for consumers of the single-tank comparison helper.
@@ -26,14 +27,10 @@ export const createDiffReportPdf = async (
   endDate: Date,
 ) => {
   const definition = buildDiffReportDefinition(startData, endData, startDate, endDate);
-  const pdfMakeModule = await import("pdfmake/build/pdfmake");
-  const pdfFontsModule = await import("pdfmake/build/vfs_fonts");
-  const pdfMake = pdfMakeModule.default || pdfMakeModule;
-  const pdfFonts = pdfFontsModule.default || pdfFontsModule;
-
-  pdfMake.addVirtualFileSystem(pdfFonts);
-  await pdfMake.createPdf(definition)
-    .download(`diff_report_${format(new Date(), "dd.MM.yy_HH-mm")}.pdf`);
+  await downloadPdf(
+    definition,
+    `diff_report_${format(new Date(), "dd.MM.yy_HH-mm")}.pdf`,
+  );
 };
 
 export function buildDiffReportDefinition(

@@ -1,8 +1,7 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { getIntlayer } from "intlayer";
 import { useIntlayer } from "react-intlayer";
-import { useEffect, useState, useRef } from "react";
-import mqtt from "mqtt";
+import { useEffect, useState } from "react";
 import { format } from "date-fns";
 import { Meter } from "@/components/ui/meter";
 import TankDrawer from "@/components/tank-drawer";
@@ -11,7 +10,7 @@ import {
   checkTankMeasurements,
   type TankMeasurement,
 } from "@/components/tank.types";
-import { initializeTanksAndMqtt } from "@/lib/mqtt";
+import { connectTankStream } from "@/lib/tank-stream";
 import { Button } from "@/components/ui/button";
 import { Volume2Icon, VolumeOffIcon } from "lucide-react";
 import { getTanks } from "@/lib/serverFunctions";
@@ -79,23 +78,12 @@ function RouteComponent() {
   const [timeDataUpdated, setTimeDataUpdated] = useState<Date>();
   const [isMuted, setIsMuted] = useState(false);
   const [isConnected, setIsConnected] = useState(false);
-  const clientRef = useRef<mqtt.MqttClient | null>(null);
 
   const rows = import.meta.env.VITE_TANKVIEW_ROWS || 2;
   const cols = import.meta.env.VITE_TANKVIEW_COLS || 3;
 
-  useEffect(() => {
-    if (clientRef.current) return;
-    initializeTanksAndMqtt(setTanks, setIsConnected, clientRef);
-
-    return () => {
-      // cleanup when leaving the page
-      clientRef.current?.removeAllListeners();
-      clientRef.current?.end(true);
-      clientRef.current = null;
-      setIsConnected(false);
-    };
-  }, []);
+  // Live updates over SSE; the stream is closed when leaving the page.
+  useEffect(() => connectTankStream(setTanks, setIsConnected), []);
 
   useEffect(() => {
     if (!isConnected) return;

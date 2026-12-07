@@ -1,5 +1,5 @@
 import React, { useMemo, useState } from "react";
-import { z } from "zod";
+import { z } from "@/lib/zod";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -172,22 +172,23 @@ const GAS_OPTIONS: GasOption[] = [
 
 const rowSchema = z.object({
   id: z.string(),
-  gasKey: z.string().min(1, "Выберите компонент."),
+  gasKey: z.string().check(z.minLength(1, "Выберите компонент.")),
   percent: z
-    .number({ invalid_type_error: "Процент должен быть числом." })
-    .min(0, "Процент не может быть меньше 0.")
-    .max(100, "Процент не может быть больше 100."),
+    .number({ error: "Процент должен быть числом." })
+    .check(
+      z.gte(0, "Процент не может быть меньше 0."),
+      z.lte(100, "Процент не может быть больше 100."),
+    ),
 });
 
-const mixtureSchema = z
-  .array(rowSchema)
-  .min(1, "Добавьте хотя бы один компонент.")
-  .superRefine((rows, ctx) => {
+const mixtureSchema = z.array(rowSchema).check(
+  z.minLength(1, "Добавьте хотя бы один компонент."),
+  z.superRefine((rows, ctx) => {
     const total = rows.reduce((sum, row) => sum + row.percent, 0);
 
     if (Math.abs(total - 100) > 0.0001) {
       ctx.addIssue({
-        code: z.ZodIssueCode.custom,
+        code: "custom",
         message: `Сумма компонентов должна быть равна 100%. Сейчас: ${total.toFixed(4)}%.`,
       });
     }
@@ -196,14 +197,15 @@ const mixtureSchema = z
     rows.forEach((row, index) => {
       if (seen.has(row.gasKey)) {
         ctx.addIssue({
-          code: z.ZodIssueCode.custom,
+          code: "custom",
           path: [index, "gasKey"],
           message: "Один и тот же газ нельзя выбирать дважды.",
         });
       }
       seen.add(row.gasKey);
     });
-  });
+  }),
+);
 
 const roundPercent = (value: number) => Math.round(value * 10000) / 10000;
 

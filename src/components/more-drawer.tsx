@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { lazy, Suspense, useState, type PropsWithChildren } from "react";
 
 import { Button } from "@/components/ui/button";
 import {
@@ -19,85 +19,36 @@ import {
   DrawerTitle,
   DrawerTrigger,
 } from "@/components/ui/drawer";
-import {
-  Accordion,
-  AccordionContent,
-  AccordionItem,
-  AccordionTrigger,
-} from "@/components/ui/accordion";
 import { useIsMobile } from "@/hooks/use-mobile";
-import { type PropsWithChildren } from "react";
-import EditableTable from "@/components/editable-table";
-
-import { ModeToggle } from "@/components/mode-toggle";
-import ReportsSelection from "@/components/report-selection";
-import { LocaleSwitcher } from "@/components/locale-switcher";
-import { Label } from "@/components/ui/label";
 import { useIntlayer } from "react-intlayer";
-import GasMixtureMolarMassCalculator from "@/components/molar-mass-caluclator";
+import { LoaderCircle } from "lucide-react";
 
-import { Cylinder, Book, Calculator, Ellipsis } from "lucide-react";
+const loadContent = () => import("@/components/more-drawer-content");
+const MoreDrawerContent = lazy(loadContent);
+
+/** Start fetching the content chunk as soon as the user aims at the trigger. */
+const prefetchContent = () => {
+  void loadContent();
+};
+
+function ContentFallback() {
+  return (
+    <div className="flex w-full h-full min-h-40 items-center justify-center">
+      <LoaderCircle className="size-6 animate-spin text-muted-foreground" />
+    </div>
+  );
+}
+
+function LazyContent() {
+  return (
+    <Suspense fallback={<ContentFallback />}>
+      <MoreDrawerContent />
+    </Suspense>
+  );
+}
 
 interface TankDrawerProps {
   values?: any;
-}
-
-function TankDrawerElements({ values }: { values?: any }) {
-  const translation = useIntlayer("more-drawer");
-
-  return (
-    <div className="flex-col w-full h-full overflow-auto">
-      <Accordion type="multiple" className="w-full" defaultValue={["density"]}>
-        <AccordionItem value="density">
-          <AccordionTrigger className="text-md">
-            <div className="flex flex-row gap-4 px-2">
-              <Cylinder />
-              {translation.DensitySettingHeader}
-            </div>
-          </AccordionTrigger>
-          <AccordionContent className="flex flex-col gap-4 text-balance">
-            <EditableTable />
-          </AccordionContent>
-        </AccordionItem>
-        <AccordionItem value="report">
-          <AccordionTrigger className="text-md">
-            <div className="flex flex-row gap-4 px-2">
-              <Book />
-              {translation.ReportHeader}
-            </div>
-          </AccordionTrigger>
-          <AccordionContent className="flex flex-col gap-4 text-balance">
-            <ReportsSelection />
-          </AccordionContent>
-        </AccordionItem>
-        <AccordionItem value="molar">
-          <AccordionTrigger className="text-md ">
-            <div className="flex flex-row gap-4 px-2">
-              <Calculator />
-              {translation.MolarMassHeader}
-            </div>
-          </AccordionTrigger>
-
-          <AccordionContent className="flex flex-col gap-4 text-balance">
-            <GasMixtureMolarMassCalculator />
-          </AccordionContent>
-        </AccordionItem>
-        <AccordionItem value="other">
-          <AccordionTrigger className="text-md">
-            <div className="flex flex-row gap-4 px-2">
-              <Ellipsis />
-              {translation.AdvancedSettingHeader}
-            </div>
-          </AccordionTrigger>
-          <AccordionContent className="flex flex-col gap-4 text-balance">
-            <ModeToggle />
-            <Label>{translation.ChooseLanguageLabel}</Label>
-            <LocaleSwitcher />
-          </AccordionContent>
-        </AccordionItem>
-      </Accordion>
-    </div>
-  );
 }
 
 export default function MoreDrawer({
@@ -113,6 +64,8 @@ export default function MoreDrawer({
       <Dialog open={open} onOpenChange={setOpen}>
         <DialogTrigger
           onClick={() => setOpen(true)}
+          onPointerEnter={prefetchContent}
+          onFocus={prefetchContent}
           className="flex items-center justify-center h-full w-full"
         >
           {children}
@@ -124,7 +77,7 @@ export default function MoreDrawer({
           <DialogHeader className="p-0 m-0 hidden">
             <DialogTitle className="sr-only">{dockMoreLabel}</DialogTitle>
           </DialogHeader>
-          <TankDrawerElements />
+          <LazyContent />
         </DialogContent>
       </Dialog>
     );
@@ -133,6 +86,8 @@ export default function MoreDrawer({
     <Drawer open={open} onOpenChange={setOpen}>
       <DrawerTrigger
         onClick={() => setOpen(true)}
+        onPointerDown={prefetchContent}
+        onFocus={prefetchContent}
         className="flex items-center justify-center h-full w-full"
       >
         {children}
@@ -141,7 +96,7 @@ export default function MoreDrawer({
         <DrawerHeader className="p-0 m-0">
           <DrawerTitle className="sr-only">{dockMoreLabel}</DrawerTitle>
         </DrawerHeader>
-        <TankDrawerElements />
+        <LazyContent />
         <DrawerFooter className="pt-2">
           <DrawerClose asChild>
             <Button variant="outline">Close</Button>

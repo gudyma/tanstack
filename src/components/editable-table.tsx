@@ -18,7 +18,7 @@ import {
 } from "@/components/ui/table";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { z } from "zod";
+import { z } from "@/lib/zod";
 import { cn } from "@/lib/utils";
 import { Switch } from "@/components/ui/switch";
 import { Label } from "@/components/ui/label";
@@ -79,44 +79,55 @@ const editableTableFeatures = tableFeatures({
   }>(),
 });
 
+// Inputs may hold numeric strings: coerce them before validating as numbers.
+const numberInput = <T extends z.core.$ZodType<unknown, number | null>>(
+  schema: T,
+) =>
+  z.pipe(
+    z.transform(
+      (val: unknown) =>
+        (typeof val === "string" ? Number(val) : val) as number | null,
+    ),
+    schema,
+  );
+
 // Zod schema for row validation
 const rowSchemaBase = z.object({
   id: z.string(),
   name: z.string(),
-  date: z.string().optional(),
+  date: z.optional(z.string()),
 
-  density_at15: z.preprocess(
-    (val) => (typeof val === "string" ? Number(val) : val),
-    z
-      .number()
-      .min(100, "Значення нормованої до 15 С густини має бути більше 100")
-      .max(1000, "Значення нормованої до 15 С густини має бути менше 1000")
-      .nullable(),
+  density_at15: numberInput(
+    z.nullable(
+      z.number().check(
+        z.gte(100, "Значення нормованої до 15 С густини має бути більше 100"),
+        z.lte(1000, "Значення нормованої до 15 С густини має бути менше 1000"),
+      ),
+    ),
   ),
-  density: z.preprocess(
-    (val) => (typeof val === "string" ? Number(val) : val),
-    z
-      .number()
-      .min(100, "Значення температури проби має бути більше 100 кг/м3")
-      .max(1300, "Значення густини проби має бути менше 1300 кг/м3")
-      .nullable(),
-  ),
-
-  temperature: z.preprocess(
-    (val) => (typeof val === "string" ? Number(val) : val),
-    z
-      .number()
-      .min(-50, "Значення температури проби має бути більше -50")
-      .max(60, "Значення температури проби має бути менше 60")
-      .nullable(),
+  density: numberInput(
+    z.nullable(
+      z.number().check(
+        z.gte(100, "Значення температури проби має бути більше 100 кг/м3"),
+        z.lte(1300, "Значення густини проби має бути менше 1300 кг/м3"),
+      ),
+    ),
   ),
 
-  molar_mass: z.preprocess(
-    (val) => (typeof val === "string" ? Number(val) : val),
-    z
-      .number()
-      .min(2, "Значення молярної маси газу має бути більше 2")
-      .max(143, "Значення молярної маси газу має бути менше 143"),
+  temperature: numberInput(
+    z.nullable(
+      z.number().check(
+        z.gte(-50, "Значення температури проби має бути більше -50"),
+        z.lte(60, "Значення температури проби має бути менше 60"),
+      ),
+    ),
+  ),
+
+  molar_mass: numberInput(
+    z.number().check(
+      z.gte(2, "Значення молярної маси газу має бути більше 2"),
+      z.lte(143, "Значення молярної маси газу має бути менше 143"),
+    ),
   ),
 });
 
@@ -128,20 +139,16 @@ const EditableCell = ({ getValue, row, column, table }: EditableCellProps) => {
   const [error, setError] = useState("");
 
   const validateField = (fieldValue: unknown) => {
-    try {
-      const fieldSchema = rowSchemaBase.shape[columnKey];
-      fieldSchema.parse(fieldValue);
+    const result = rowSchemaBase.shape[columnKey].safeParse(fieldValue);
+    if (result.success) {
       setError("");
       return true;
-    } catch (err) {
-      if (err instanceof z.ZodError) {
-        const [firstIssue] = err.issues;
-        if (firstIssue) {
-          setError(firstIssue.message);
-        }
-      }
-      return false;
     }
+    const [firstIssue] = result.error.issues;
+    if (firstIssue) {
+      setError(firstIssue.message);
+    }
+    return false;
   };
 
   const onBlur = () => {
@@ -236,7 +243,7 @@ export default function EditableTable() {
     new Map(),
   );
   const [validationErrors, setValidationErrors] = useState<
-    Map<string, z.ZodIssue[]>
+    Map<string, z.core.$ZodIssue[]>
   >(new Map());
 
   const [enterDensity15, setEnterDensity15] = useState(true);
@@ -299,7 +306,7 @@ export default function EditableTable() {
       setData(mapped);
       setOriginalData(mapped.map((row) => ({ ...row })));
       setEditedRows(new Map<string, TableRowData>());
-      setValidationErrors(new Map<string, z.ZodIssue[]>());
+      setValidationErrors(new Map<string, z.core.$ZodIssue[]>());
     } catch (err) {
       console.error(err);
     }
@@ -310,24 +317,21 @@ export default function EditableTable() {
   }, []);
 
   const validateRow = (row: TableRowData) => {
-    try {
-      rowSchemaBase.parse(row);
+    const result = rowSchemaBase.safeParse(row);
+    if (result.success) {
       setValidationErrors((prev) => {
         const newMap = new Map(prev);
         newMap.delete(row.id);
         return newMap;
       });
       return true;
-    } catch (err) {
-      if (err instanceof z.ZodError) {
-        setValidationErrors((prev) => {
-          const newMap = new Map(prev);
-          newMap.set(row.id, err.issues);
-          return newMap;
-        });
-      }
-      return false;
     }
+    setValidationErrors((prev) => {
+      const newMap = new Map(prev);
+      newMap.set(row.id, result.error.issues);
+      return newMap;
+    });
+    return false;
   };
 
   const hasRowChanged = (original: TableRowData, current: TableRowData) => {
@@ -435,7 +439,7 @@ export default function EditableTable() {
   const resetChanges = () => {
     setData(originalData.map((row) => ({ ...row })));
     setEditedRows(new Map<string, TableRowData>());
-    setValidationErrors(new Map<string, z.ZodIssue[]>());
+    setValidationErrors(new Map<string, z.core.$ZodIssue[]>());
   };
 
   const saveChanges = async () => {

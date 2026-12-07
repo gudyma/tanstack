@@ -2,7 +2,7 @@
 
 import { useForm } from "@tanstack/react-form";
 import { useState } from "react";
-import { z } from "zod";
+import { z } from "@/lib/zod";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -50,29 +50,21 @@ interface TankDrawerProps {
 
 function TankDrawerElements({ values }: TankDrawerProps) {
   const formSchema = z.object({
-    max_allowed_level: z
-      .number()
-      .min(0)
-      .max(values.max_graduration_level ?? 20000)
-      .nullable(),
+    max_allowed_level: z.nullable(
+      z.number().check(z.gte(0), z.lte(values.max_graduration_level ?? 20000)),
+    ),
 
-    min_allowed_level: z
-      .number()
-      .min(0)
-      .max(values.max_graduration_level ?? 20000)
-      .nullable(),
+    min_allowed_level: z.nullable(
+      z.number().check(z.gte(0), z.lte(values.max_graduration_level ?? 20000)),
+    ),
 
-    volume_threshold: z
-      .number()
-      .min(0)
-      .max(values.max_graduration_volume ?? 10000)
-      .nullable(),
+    volume_threshold: z.nullable(
+      z.number().check(z.gte(0), z.lte(values.max_graduration_volume ?? 10000)),
+    ),
 
-    mass_threshold: z
-      .number()
-      .min(0)
-      .max(values.max_graduration_volume ?? 10000)
-      .nullable(),
+    mass_threshold: z.nullable(
+      z.number().check(z.gte(0), z.lte(values.max_graduration_volume ?? 10000)),
+    ),
   });
 
   const thresholdsForm = useForm({
