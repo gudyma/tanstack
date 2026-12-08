@@ -1,7 +1,12 @@
 import { cn } from "@/lib/utils";
 import { useEffect, useState, type ReactNode } from "react";
 import type { TankMeasurement } from "@/components/tank.types";
-import { TriangleAlertIcon, CircleAlertIcon } from "lucide-react";
+import { TriangleAlertIcon } from "lucide-react";
+import {
+  TANK_VIEW_MODE_CONFIG,
+  useTankViewMode,
+  type TankParameterKey,
+} from "@/lib/tank-view-mode";
 
 const SPEED_ARROW_PATH =
   "M288.662 352H31.338c-17.818 0-26.741-21.543-14.142-34.142l128.662-128.662c7.81-7.81 20.474-7.81 28.284 0l128.662 128.662c12.6 12.599 3.676 34.142-14.142 34.142z";
@@ -42,95 +47,182 @@ export default function TankComponent({
   const maxLevelPercent = ((maxLevel / baseHeight) * 100).toFixed(2);
   const minLevelPercent = ((minLevel / baseHeight) * 100).toFixed(2);
 
+  const viewMode = useTankViewMode();
+  const { showLabels, hidden } = TANK_VIEW_MODE_CONFIG[viewMode];
+
+  /** A parameter line: "label : value unit", or just "value unit" in compact modes. */
+  type ParameterLine = {
+    key: TankParameterKey;
+    label: ReactNode;
+    value: string | null;
+    unit: string;
+  };
+
+  const renderLines = (lines: ParameterLine[]): ReactNode[] =>
+    lines
+      .filter((line) => !hidden.has(line.key))
+      .map((line) => {
+        if (line.value === null) return "-";
+        const unit = line.unit ? ` ${line.unit}` : "";
+        return showLabels ? (
+          <>
+            {line.label} : {line.value}
+            {unit}
+          </>
+        ) : (
+          <>
+            {line.value}
+            {unit}
+          </>
+        );
+      });
+
+  const vaporMass = values?.vapor_gross_mass_in_vacuume;
+  const productMass = values?.standard_gross_mass_in_vacuume;
+
   const topValues: ReactNode[] = [
     values?.name ?? values?.label,
-    values?.product_level
-      ? "L : "+ (Number(values?.product_level) / 1000.0).toFixed(3) + " м"
-      : "-",
-    values?.pressure || values?.pressure === 0
-      ? "Р : "+ Number(values.pressure).toFixed(3) + " bar"
-      : "-",
-    values?.molar_mass
-          ? "Molar : " +Number(values?.molar_mass).toFixed(3)
-          : "-",
-    values?.free_temperature
-        ?  (
+    ...renderLines([
+      {
+        key: "level",
+        label: "L",
+        value: values?.product_level
+          ? (Number(values.product_level) / 1000.0).toFixed(3)
+          : null,
+        unit: "м",
+      },
+      {
+        key: "pressure",
+        label: "Р",
+        value:
+          values?.pressure || values?.pressure === 0
+            ? Number(values.pressure).toFixed(3)
+            : null,
+        unit: "bar",
+      },
+      {
+        key: "molarMass",
+        label: "Molar",
+        value: values?.molar_mass ? Number(values.molar_mass).toFixed(3) : null,
+        unit: "",
+      },
+      {
+        key: "vaporTemperature",
+        label: (
           <>
-            T<sub>ПФ</sub> : {Number(values?.free_temperature).toFixed(2)} °C
+            T<sub>ПФ</sub>
           </>
-        ) : (
-          "-"
         ),
-    values?.vapor_gross_observed_volume ? (
-      <>
-        V<sub>ПФ</sub> : {Number(values.vapor_gross_observed_volume).toFixed(3)} м³
-      </>
-    ) : (
-      "-"
-    ),
-    values?.vapor_gross_mass_in_vacuume
-        ? (
+        value: values?.free_temperature
+          ? Number(values.free_temperature).toFixed(2)
+          : null,
+        unit: "°C",
+      },
+      {
+        key: "vaporVolume",
+        label: (
           <>
-            M<sub>ПФ вак.</sub> : {Number(values?.vapor_gross_mass_in_vacuume).toFixed(3)} т
+            V<sub>ПФ</sub>
           </>
-        ) : (
-          "-"
         ),
-
+        value: values?.vapor_gross_observed_volume
+          ? Number(values.vapor_gross_observed_volume).toFixed(3)
+          : null,
+        unit: "м³",
+      },
+      {
+        key: "vaporMassVacuum",
+        label: (
+          <>
+            M<sub>ПФ вак.</sub>
+          </>
+        ),
+        value: vaporMass ? Number(vaporMass).toFixed(3) : null,
+        unit: "т",
+      },
+    ]),
   ];
-  const bottomValues: ReactNode[] = [
-
-    values?.product_temperature
-    ?  (
-      <>
-        T<sub>РФ</sub> : {Number(values?.product_temperature).toFixed(2)} °C
-      </>
-    ) : (
-      "-"
-    ),
-    values?.total_observed_volume
-      ? "V : " + Number(values?.total_observed_volume).toFixed(3) + " м³"
-      : "-",
-    values?.standard_gross_volume_at15_c
-      ?  (
+  const bottomValues: ReactNode[] = renderLines([
+    {
+      key: "productTemperature",
+      label: (
         <>
-          V<sub>15</sub> : {(values?.standard_gross_volume_at15_c).toFixed(3)} м³
+          T<sub>РФ</sub>
         </>
-      ) : (
-        "-"
       ),
-    values?.product_standard_density
-        ?  (
-                  <>
-                   ρ<sub>15</sub> : {(values?.product_standard_density / 1000.0).toFixed(4)}  kg/м³
-                  </>
-                ) : (
-                  "-")
-                ,
-    values?.standard_gross_mass_in_vacuume ?  (
-              <>
-               M<sub>РФ вак.</sub> : {Number(values?.standard_gross_mass_in_vacuume).toFixed(3) } т
-              </>
-            ) : (
-              "-"
-    ),
-    values?.vapor_gross_mass_in_vacuume && values?.standard_gross_mass_in_vacuume
-      ?  (
-                <>
-                  M<sub>Σ вак.</sub> : {Number(values?.vapor_gross_mass_in_vacuume + values?.standard_gross_mass_in_vacuume).toFixed(3)} т
-                </>
-              ) : (
-                "-"
-              ),
-    values?.gas_product_mass
-      ?  (
-                <>
-                  M<sub>Σ пов.</sub> : {Number(values?.gas_product_mass).toFixed(3)} т
-                </>
-              ) : (
-                "-"
-              ),
-  ];
+      value: values?.product_temperature
+        ? Number(values.product_temperature).toFixed(2)
+        : null,
+      unit: "°C",
+    },
+    {
+      key: "totalVolume",
+      label: "V",
+      value: values?.total_observed_volume
+        ? Number(values.total_observed_volume).toFixed(3)
+        : null,
+      unit: "м³",
+    },
+    {
+      key: "volume15",
+      label: (
+        <>
+          V<sub>15</sub>
+        </>
+      ),
+      value: values?.standard_gross_volume_at15_c
+        ? Number(values.standard_gross_volume_at15_c).toFixed(3)
+        : null,
+      unit: "м³",
+    },
+    {
+      key: "density15",
+      label: (
+        <>
+          ρ<sub>15</sub>
+        </>
+      ),
+      value: values?.product_standard_density
+        ? (values.product_standard_density / 1000.0).toFixed(4)
+        : null,
+      unit: "kg/м³",
+    },
+    {
+      key: "productMassVacuum",
+      label: (
+        <>
+          M<sub>РФ вак.</sub>
+        </>
+      ),
+      value: productMass ? Number(productMass).toFixed(3) : null,
+      unit: "т",
+    },
+    {
+      key: "totalMassVacuum",
+      label: (
+        <>
+          M<sub>Σ вак.</sub>
+        </>
+      ),
+      value:
+        vaporMass && productMass
+          ? Number(vaporMass + productMass).toFixed(3)
+          : null,
+      unit: "т",
+    },
+    {
+      key: "totalMassAir",
+      label: (
+        <>
+          M<sub>Σ пов.</sub>
+        </>
+      ),
+      value: values?.gas_product_mass
+        ? Number(values.gas_product_mass).toFixed(3)
+        : null,
+      unit: "т",
+    },
+  ]);
 
   const temperatureMarkers = [
     { temp: values?.t1, height: values?.th1 },

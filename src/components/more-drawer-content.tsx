@@ -8,6 +8,7 @@ import EditableTable from "@/components/editable-table";
 import { ModeToggle } from "@/components/mode-toggle";
 import ReportsSelection from "@/components/report-selection";
 import { LocaleSwitcher } from "@/components/locale-switcher";
+import { TankViewModeSelector } from "@/components/tank-view-mode-selector";
 import { Label } from "@/components/ui/label";
 import { useIntlayer } from "react-intlayer";
 import GasMixtureMolarMassCalculator from "@/components/molar-mass-caluclator";
@@ -68,6 +69,8 @@ export default function TankDrawerElements({ values }: { values?: any }) {
           </AccordionTrigger>
           <AccordionContent className="flex flex-col gap-4 text-balance">
             <ModeToggle />
+            <Label>{translation.TankViewLabel}</Label>
+            <TankViewModeSelector />
             <Label>{translation.ChooseLanguageLabel}</Label>
             <LocaleSwitcher />
           </AccordionContent>
