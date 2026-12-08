@@ -10,6 +10,10 @@ export interface Tank {
   park_id: string;
   value: string;
   label: string;
+  /** 1-based grid row of the tank on the tank view page. */
+  row?: number | null;
+  /** 1-based grid column of the tank on the tank view page. */
+  column?: number | null;
 }
 
 export interface TankParameterData {
@@ -114,4 +118,54 @@ export function checkTankMeasurements(measurements: TankMeasurement[]): {
   const is_warning = measurements.some((m) => m.is_warning === true);
 
   return { is_error, is_warning };
+}
+
+
+/** Default layout when tanks have no position: 2 rows, tanks split over them. */
+const DEFAULT_TANK_GRID_ROWS = 2;
+
+export interface TankGridLayout {
+  rows: number;
+  cols: number;
+  /** True when every tank is drawn in its own row/column cell. */
+  positioned: boolean;
+}
+
+/** Row/column must be a positive integer (numeric strings are accepted). */
+function isGridIndex(value: unknown): boolean {
+  if (value === null || value === undefined || value === "") return false;
+  const n = Number(value);
+  return Number.isInteger(n) && n >= 1;
+}
+
+/** Tank row/column when both are set to positive integers, else null. */
+export function getTankGridPosition(
+  tank: Tank,
+): { row: number; column: number } | null {
+  if (!isGridIndex(tank?.row) || !isGridIndex(tank?.column)) return null;
+  return { row: Number(tank.row), column: Number(tank.column) };
+}
+
+/**
+ * Grid size of the tank view. If every tank has a row and a column, the grid
+ * is as large as the biggest row and column. Otherwise it falls back to 2 rows
+ * with half of the tanks per row.
+ */
+export function getTankGridLayout(tanks: Tank[] | undefined): TankGridLayout {
+  const list = tanks ?? [];
+  const positions = list.map(getTankGridPosition);
+
+  if (list.length > 0 && positions.every((p) => p !== null)) {
+    return {
+      rows: Math.max(...positions.map((p) => p!.row)),
+      cols: Math.max(...positions.map((p) => p!.column)),
+      positioned: true,
+    };
+  }
+
+  return {
+    rows: DEFAULT_TANK_GRID_ROWS,
+    cols: Math.max(1, Math.ceil(list.length / DEFAULT_TANK_GRID_ROWS)),
+    positioned: false,
+  };
 }

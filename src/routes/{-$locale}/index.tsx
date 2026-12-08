@@ -8,6 +8,8 @@ import TankDrawer from "@/components/tank-drawer";
 import TankComponent from "@/components/tank-component";
 import {
   checkTankMeasurements,
+  getTankGridLayout,
+  getTankGridPosition,
   type TankMeasurement,
 } from "@/components/tank.types";
 import { connectTankStream } from "@/lib/tank-stream";
@@ -79,8 +81,7 @@ function RouteComponent() {
   const [isMuted, setIsMuted] = useState(false);
   const [isConnected, setIsConnected] = useState(false);
 
-  const rows = import.meta.env.VITE_TANKVIEW_ROWS || 2;
-  const cols = import.meta.env.VITE_TANKVIEW_COLS || 3;
+  const { rows, cols, positioned } = getTankGridLayout(tanks);
 
   // Live updates over SSE; the stream is closed when leaving the page.
   useEffect(() => connectTankStream(setTanks, setIsConnected), []);
@@ -116,13 +117,24 @@ function RouteComponent() {
         }}
         className={`grid h-full w-full items-center justify-center overflow-auto md:overflow-none px-1 pb-18 xl:pb-0`}
       >
-        {tanks?.map((tank, index) => (
-          <div key={index} className="h-full min-h-48 w-full p-0.5">
-            <TankDrawer values={tank}>
-              <TankComponent values={tank} visibility={true} />
-            </TankDrawer>
-          </div>
-        ))}
+        {tanks?.map((tank, index) => {
+          const position = positioned ? getTankGridPosition(tank) : null;
+          return (
+            <div
+              key={tank.id ?? index}
+              style={
+                position
+                  ? { gridRow: position.row, gridColumn: position.column }
+                  : undefined
+              }
+              className="h-full min-h-48 w-full p-0.5"
+            >
+              <TankDrawer values={tank}>
+                <TankComponent values={tank} visibility={true} />
+              </TankDrawer>
+            </div>
+          );
+        })}
       </div>
 
       <div className="z-5 m-0 flex h-auto w-full flex-none flex-col gap-4 items-center justify-between rounded-b-xl border-x bg-muted/80 px-2 pb-2 font-medium backdrop-blur-2xl supports-backdrop-blur:bg-white/80 supports-backdrop-blur:dark:bg-black/10 md:flex-row xl:h-17 xl:rounded-xl xl:border-none xl:bg-transparent xl:p-0 ">

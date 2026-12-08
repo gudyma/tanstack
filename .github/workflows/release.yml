@@ -44,8 +44,6 @@ jobs:
         run: bun run build
         env:
           VITE_API_URL: ${{ vars.VITE_API_URL }}
-          VITE_TANKVIEW_ROWS: ${{ vars.VITE_TANKVIEW_ROWS }}
-          VITE_TANKVIEW_COLS: ${{ vars.VITE_TANKVIEW_COLS }}
           VITE_UI_TYPE: ${{ vars.VITE_UI_TYPE }}
 
       - name: Compute version
