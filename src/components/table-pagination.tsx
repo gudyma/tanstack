@@ -12,6 +12,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
+import { useIntlayer } from "react-intlayer";
 
 export default function TablePagination({
   table,
@@ -31,11 +32,13 @@ export default function TablePagination({
     show: string;
   };
 }) {
+  const content = useIntlayer("table-pagination");
+
   return (
     <div className="flex flex-row items-center justify-center py-2">
       <div className="flex flex-row items-center gap-2">
         <button
-          aria-label="First Page"
+          aria-label={content.FirstPage.value}
           name="firstPage"
           className="flex h-8 w-8 items-center justify-center rounded-full bg-blue-600 hover:bg-blue-700 focus:outline-none focus:ring-4 focus:ring-blue-300"
           onClick={() => table?.setPageIndex(0)}
@@ -53,7 +56,7 @@ export default function TablePagination({
         </button>
 
         <button
-          aria-label="Before"
+          aria-label={content.PreviousPage.value}
           name="before"
           className="flex h-8 w-8 items-center justify-center rounded-full bg-blue-600 hover:bg-blue-700 focus:outline-none focus:ring-4 focus:ring-blue-300"
           onClick={() => table?.previousPage()}
@@ -73,7 +76,7 @@ export default function TablePagination({
           {dictionary?.page}
           <div className="flex flex-row gap-2 font-semibold">
             <input
-              aria-label="Page number"
+              aria-label={content.PageNumber.value}
               type="number"
               min={1}
               max={table?.getPageCount() < 1 ? 1 : table?.getPageCount()}
@@ -91,7 +94,7 @@ export default function TablePagination({
           </div>
         </div>
         <button
-          aria-label="Next"
+          aria-label={content.NextPage.value}
           name="next"
           className="flex h-8 w-8 items-center justify-center rounded-full bg-blue-600 hover:bg-blue-700 focus:outline-none focus:ring-4 focus:ring-blue-300"
           onClick={() => table?.nextPage()}
@@ -109,7 +112,7 @@ export default function TablePagination({
         </button>
 
         <button
-          aria-label="Last Page"
+          aria-label={content.LastPage.value}
           name="lastPage"
           className="flex h-8 w-8 items-center justify-center rounded-full bg-blue-600 hover:bg-blue-700 focus:outline-none focus:ring-4 focus:ring-blue-300"
           onClick={() => table?.setPageIndex(table?.getPageCount() - 1)}
@@ -126,7 +129,7 @@ export default function TablePagination({
           </svg>
         </button>
         <Label htmlFor="pagesNum" className="hidden">
-          Select pages per page
+          {content.RowsPerPage}
         </Label>
         <Select
           name="Page number"

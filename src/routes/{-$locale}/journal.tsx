@@ -19,7 +19,7 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { PaginationState } from "@tanstack/react-table";
 import { RefreshCw } from "lucide-react";
 import { toast } from "sonner";
@@ -42,33 +42,66 @@ import {
   type JournalGraphParameter,
 } from "@/lib/journal-graph";
 
-const OPTIONS: Option[] = [
-  { label: "Рівень продукту, мм", value: "product_level" },
-  { label: "Рівень осаду, мм", value: "sediment_level" },
-  { label: "Температура продукту, °С", value: "product_temperature" },
-  { label: "Температура ПФ, °С", value: "free_temperature" },
-  { label: "Тиск, бар", value: "pressure" },
-  { label: "Швидкість, мм/хв", value: "product_speed" },
-  { label: "Об'єм, м³", value: "total_observed_volume" },
-  { label: "Об'єм продукту, м³", value: "gross_observed_volume" },
-  { label: "Об'єм ПФ, м³", value: "vapor_gross_observed_volume" },
-  { label: "Об'єм осаду, м³", value: "sediment_volume" },
-  { label: "Об'єм 15 °С, м³", value: "standard_gross_volume_at15c" },
-  { label: "Густина, кг/м³", value: "observed_density" },
-  { label: "Густина 15 °С, кг/м³", value: "round(standard_gross_mass_in_vacuume/standard_gross_volume_at15c, 4)" },
-  { label: "Маса продукту (вак.), т", value: "standard_gross_mass_in_vacuume" },
-  { label: "Маса продукту, т", value: "product_mass" },
-  { label: "Маса ПФ (вак.), т", value: "vapor_gross_mass_in_vacuume" },
-  { label: "Маса ПФ, т", value: "vapor_gross_mass" },
-  { label: "Загальна маса", value: "gas_product_mass" },
-  { label: "Т1", value: "t1" },
-  { label: "Т2", value: "t2" },
-  { label: "Т3", value: "t3" },
-  { label: "Т4", value: "t4" },
-  { label: "Т5", value: "t5" },
-  { label: "Т6", value: "t6" },
-  { label: "Т7", value: "t7" },
+/** Graph parameters; labels come from the journal dictionary (GraphParameters). */
+const PARAMETER_OPTIONS: { key: GraphParameterKey; value: string }[] = [
+  { key: "productLevel", value: "product_level" },
+  { key: "sedimentLevel", value: "sediment_level" },
+  { key: "productTemperature", value: "product_temperature" },
+  { key: "vaporTemperature", value: "free_temperature" },
+  { key: "pressure", value: "pressure" },
+  { key: "speed", value: "product_speed" },
+  { key: "totalVolume", value: "total_observed_volume" },
+  { key: "productVolume", value: "gross_observed_volume" },
+  { key: "vaporVolume", value: "vapor_gross_observed_volume" },
+  { key: "sedimentVolume", value: "sediment_volume" },
+  { key: "volume15", value: "standard_gross_volume_at15c" },
+  { key: "density", value: "observed_density" },
+  { key: "density15", value: "round(standard_gross_mass_in_vacuume/standard_gross_volume_at15c, 4)" },
+  { key: "productMassVacuum", value: "standard_gross_mass_in_vacuume" },
+  { key: "productMass", value: "product_mass" },
+  { key: "vaporMassVacuum", value: "vapor_gross_mass_in_vacuume" },
+  { key: "vaporMass", value: "vapor_gross_mass" },
+  { key: "totalMass", value: "gas_product_mass" },
 ];
+
+/** Temperature sensors: the label is the same in every language. */
+const SENSOR_OPTIONS: Option[] = [1, 2, 3, 4, 5, 6, 7].map((n) => ({
+  label: `Т${n}`,
+  value: `t${n}`,
+}));
+
+/** Selected parameters keep the label of the language they were picked in. */
+function relabelParameters<T extends { value: string; label: string }>(
+  selected: T[],
+  options: Option[],
+): T[] {
+  return selected.map((parameter) => ({
+    ...parameter,
+    label:
+      options.find((option) => option.value === parameter.value)?.label ??
+      parameter.label,
+  }));
+}
+
+type GraphParameterKey =
+  | "productLevel"
+  | "sedimentLevel"
+  | "productTemperature"
+  | "vaporTemperature"
+  | "pressure"
+  | "speed"
+  | "totalVolume"
+  | "productVolume"
+  | "vaporVolume"
+  | "sedimentVolume"
+  | "volume15"
+  | "density"
+  | "density15"
+  | "productMassVacuum"
+  | "productMass"
+  | "vaporMassVacuum"
+  | "vaporMass"
+  | "totalMass";
 import { getTanks } from "@/lib/serverFunctions";
 
 export const Route = createFileRoute("/{-$locale}/journal")({
@@ -92,6 +125,22 @@ function RouteComponent() {
 
   const content = useIntlayer("journalContent");
   const { locale } = useLocale();
+
+  const parameterOptions = useMemo<Option[]>(
+    () => [
+      ...PARAMETER_OPTIONS.map(({ key, value }) => ({
+        value,
+        label: content.GraphParameters[key].value,
+      })),
+      ...SENSOR_OPTIONS,
+    ],
+    [content],
+  );
+  const localizeParameters = useCallback(
+    <T extends { value: string; label: string }>(selected: T[]) =>
+      relabelParameters(selected, parameterOptions),
+    [parameterOptions],
+  );
 
   const [endDate, setEndDate] = useState(() => new Date());
   const [startDate, setStartDate] = useState(
@@ -184,11 +233,12 @@ function RouteComponent() {
     Record<string, TankParameterData[]>
   >({});
   const graphSeries = useMemo(
-    () => parameters.map((parameter) => ({
-      ...parameter,
-      data: parameterData[parameter.value] ?? [],
-    })),
-    [parameters, parameterData],
+    () =>
+      localizeParameters(parameters).map((parameter) => ({
+        ...parameter,
+        data: parameterData[parameter.value] ?? [],
+      })),
+    [localizeParameters, parameters, parameterData],
   );
   const baseURL = process.env.API_URL || "http://localhost:5000";
   const dataLoadError = content.DataLoadError.value;
@@ -220,7 +270,9 @@ function RouteComponent() {
               console.error(`Error loading ${parameter.value}:`, error);
             });
             toast.error(parameterLoadError, {
-              description: failures.map(({ parameter }) => parameter.label).join(", "),
+              description: localizeParameters(failures.map(({ parameter }) => parameter))
+                .map((parameter) => parameter.label)
+                .join(", "),
             });
           }
         }
@@ -328,7 +380,7 @@ function RouteComponent() {
       <div className="mt-4 mb-18 w-full px-1">
         <Tabs defaultValue="main" className="w-full px-1 md:px-2">
           <TabsList className="grid w-full grid-cols-1 ">
-            <TabsTrigger value="main">Графік</TabsTrigger>
+            <TabsTrigger value="main">{content.GraphTab}</TabsTrigger>
           </TabsList>
           <TabsContent value="main">
             <Card className="h-[80vh] p-0">
@@ -345,14 +397,14 @@ function RouteComponent() {
                         onMaxSelected={() => {
                           toast.warning(content.MaxAxisParameters.value);
                         }}
-                        value={axisParameters[axis]}
+                        value={localizeParameters(axisParameters[axis])}
                         onChange={(value) => {
                           setAxisParameters((current) =>
                             setJournalAxisParameters(current, axis, value),
                           );
                         }}
                         options={getJournalAxisOptions(
-                          OPTIONS,
+                          parameterOptions,
                           axisParameters[axis === "left" ? "right" : "left"],
                         )}
                         inputProps={{ id: `journal-${axis}-parameters` }}
@@ -372,10 +424,10 @@ function RouteComponent() {
                       width={width}
                       height={height}
                       series={graphSeries}
-                      leftAxisLabel={axisParameters.left
+                      leftAxisLabel={localizeParameters(axisParameters.left)
                         .map((parameter) => parameter.label)
                         .join(" / ")}
-                      rightAxisLabel={axisParameters.right
+                      rightAxisLabel={localizeParameters(axisParameters.right)
                         .map((parameter) => parameter.label)
                         .join(" / ")}
                     />

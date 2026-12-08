@@ -13,6 +13,7 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { Check, Copy, Plus, Trash2 } from "lucide-react";
+import { useIntlayer } from "react-intlayer";
 
 type GasOption = {
   key: string;
@@ -170,42 +171,54 @@ const GAS_OPTIONS: GasOption[] = [
   },
 ];
 
-const rowSchema = z.object({
-  id: z.string(),
-  gasKey: z.string().check(z.minLength(1, "Выберите компонент.")),
-  percent: z
-    .number({ error: "Процент должен быть числом." })
-    .check(
-      z.gte(0, "Процент не может быть меньше 0."),
-      z.lte(100, "Процент не может быть больше 100."),
-    ),
-});
+type ValidationMessages = {
+  selectComponent: string;
+  percentNumber: string;
+  percentMin: string;
+  percentMax: string;
+  noComponents: string;
+  total: (total: string) => string;
+  duplicateGas: string;
+};
 
-const mixtureSchema = z.array(rowSchema).check(
-  z.minLength(1, "Добавьте хотя бы один компонент."),
-  z.superRefine((rows, ctx) => {
-    const total = rows.reduce((sum, row) => sum + row.percent, 0);
+const createMixtureSchema = (messages: ValidationMessages) => {
+  const rowSchema = z.object({
+    id: z.string(),
+    gasKey: z.string().check(z.minLength(1, messages.selectComponent)),
+    percent: z
+      .number({ error: messages.percentNumber })
+      .check(
+        z.gte(0, messages.percentMin),
+        z.lte(100, messages.percentMax),
+      ),
+  });
 
-    if (Math.abs(total - 100) > 0.0001) {
-      ctx.addIssue({
-        code: "custom",
-        message: `Сумма компонентов должна быть равна 100%. Сейчас: ${total.toFixed(4)}%.`,
-      });
-    }
+  return z.array(rowSchema).check(
+    z.minLength(1, messages.noComponents),
+    z.superRefine((rows, ctx) => {
+      const total = rows.reduce((sum, row) => sum + row.percent, 0);
 
-    const seen = new Set<string>();
-    rows.forEach((row, index) => {
-      if (seen.has(row.gasKey)) {
+      if (Math.abs(total - 100) > 0.0001) {
         ctx.addIssue({
           code: "custom",
-          path: [index, "gasKey"],
-          message: "Один и тот же газ нельзя выбирать дважды.",
+          message: messages.total(total.toFixed(4)),
         });
       }
-      seen.add(row.gasKey);
-    });
-  }),
-);
+
+      const seen = new Set<string>();
+      rows.forEach((row, index) => {
+        if (seen.has(row.gasKey)) {
+          ctx.addIssue({
+            code: "custom",
+            path: [index, "gasKey"],
+            message: messages.duplicateGas,
+          });
+        }
+        seen.add(row.gasKey);
+      });
+    }),
+  );
+};
 
 const roundPercent = (value: number) => Math.round(value * 10000) / 10000;
 
@@ -281,8 +294,30 @@ const rebalanceRows = (
 export default function GasMixtureMolarMassCalculator() {
   const [rows, setRows] = useState<MixtureRow[]>([createRow("nitrogen", 100)]);
   const [copied, setCopied] = useState(false);
+  const content = useIntlayer("molar-mass-calculator");
 
-  const validation = useMemo(() => mixtureSchema.safeParse(rows), [rows]);
+  const mixtureSchema = useMemo(
+    () =>
+      createMixtureSchema({
+        selectComponent: content.ErrorSelectComponent.value,
+        percentNumber: content.ErrorPercentNumber.value,
+        percentMin: content.ErrorPercentMin.value,
+        percentMax: content.ErrorPercentMax.value,
+        noComponents: content.ErrorNoComponents.value,
+        total: (total) => content.ErrorTotal({ total }).value,
+        duplicateGas: content.ErrorDuplicateGas.value,
+      }),
+    [content],
+  );
+
+  const gasNames = content.GasNames as Record<string, { value: string }>;
+  const gasName = (option: GasOption) =>
+    gasNames[option.key]?.value ?? option.name;
+
+  const validation = useMemo(
+    () => mixtureSchema.safeParse(rows),
+    [mixtureSchema, rows],
+  );
 
   const errors = useMemo(() => {
     if (validation.success) return [] as string[];
@@ -355,18 +390,15 @@ export default function GasMixtureMolarMassCalculator() {
       <div className="space-y-3 pb-4">
         <div className="flex flex-col gap-3  md:flex-row md:items-start md:justify-between">
           <div className="max-w-2xl text-sm leading-6 ">
-            Оберіть компоненти суміші та вкажіть їх частки у відсотках.
-            Компонент не може бути більше 100%, а сума всіх часток автоматично
-            підтримується на рівні 100% за рахунок перерозподілу залишку між
-            іншими рядками.
+            {content.Description}
           </div>
 
           <div className="flex flex-wrap items-center gap-2">
             <Badge variant="secondary" className="px-3 py-1 text-sm">
-              Сума: {totalPercent.toFixed(2)}%
+              {content.Total} {totalPercent.toFixed(2)}%
             </Badge>
             <Badge variant="outline" className="px-3 py-1 text-sm">
-              Компонентів: {rows.length}
+              {content.ComponentsCount} {rows.length}
             </Badge>
           </div>
         </div>
@@ -388,13 +420,15 @@ export default function GasMixtureMolarMassCalculator() {
                 className="grid gap-4 rounded-2xl border p-4 md:grid-cols-[1.5fr_180px_160px_auto] items-start"
               >
                 <div className="space-y-2">
-                  <Label>Компонент #{index + 1}</Label>
+                  <Label>
+                    {content.Component} #{index + 1}
+                  </Label>
                   <Select
                     value={row.gasKey}
                     onValueChange={(value) => updateGas(row.id, value)}
                   >
                     <SelectTrigger>
-                      <SelectValue placeholder="Оберіть газ" />
+                      <SelectValue placeholder={content.SelectGas.value} />
                     </SelectTrigger>
                     <SelectContent>
                       {GAS_OPTIONS.map((option) => (
@@ -403,7 +437,7 @@ export default function GasMixtureMolarMassCalculator() {
                           value={option.key}
                           disabled={selectedKeys.has(option.key)}
                         >
-                          {option.name} ({option.formula}) — {option.molarMass}
+                          {gasName(option)} ({option.formula}) — {option.molarMass}
                         </SelectItem>
                       ))}
                     </SelectContent>
@@ -411,7 +445,7 @@ export default function GasMixtureMolarMassCalculator() {
                 </div>
 
                 <div className="space-y-2">
-                  <Label>Частка, %</Label>
+                  <Label>{content.Share}</Label>
                   <Input
                     type="number"
                     inputMode="decimal"
@@ -426,7 +460,7 @@ export default function GasMixtureMolarMassCalculator() {
                 </div>
 
                 <div className="space-y-2">
-                  <Label>Молярна маса</Label>
+                  <Label>{content.MolarMass}</Label>
                   <div className="flex h-10 items-center rounded-md border bg-muted/40 px-3 text-sm">
                     {gas ? `${gas.molarMass.toFixed(4)}` : "—"}
                   </div>
@@ -439,7 +473,7 @@ export default function GasMixtureMolarMassCalculator() {
                     size="icon"
                     onClick={() => removeRow(row.id)}
                     disabled={rows.length === 1}
-                    title="Удалить компонент"
+                    title={content.RemoveComponent.value}
                     className="w-6 h-6"
                   >
                     <Trash2 className="h-4 w-4" />
@@ -459,12 +493,11 @@ export default function GasMixtureMolarMassCalculator() {
             className="w-full sm:w-auto"
           >
             <Plus className="mr-2 h-4 w-4" />
-            Додати компонент
+            {content.AddComponent}
           </Button>
 
           <div className="text-sm text-muted-foreground">
-            При зменшенні частки поточний залишок автоматично передається до
-            першого іншого рядка, а при збільшенні — знімається з інших рядків.
+            {content.RebalanceNote}
           </div>
         </div>
 
@@ -482,7 +515,7 @@ export default function GasMixtureMolarMassCalculator() {
 
         <div className="grid gap-4 rounded-2xl border bg-muted/20 p-4 md:grid-cols-[1fr_auto] md:items-end">
           <div className="space-y-2">
-            <Label>Молярна маса суміші</Label>
+            <Label>{content.MixtureMolarMass}</Label>
             <div className="flex flex-row justify-between rounded-xl border bg-background px-4 py-3 text-2xl font-semibold tracking-tight">
               <div className="flex justify-center items-center">
                 {molarMass.toFixed(6)}
@@ -498,7 +531,7 @@ export default function GasMixtureMolarMassCalculator() {
                 ) : (
                   <Copy className="mr-2 h-4 w-4" />
                 )}
-                {copied ? "Скопійовано" : "Копіювати результат"}
+                {copied ? content.Copied : content.CopyResult}
               </Button>
             </div>
           </div>

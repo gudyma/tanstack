@@ -1,0 +1,103 @@
+import { type Dictionary, insert, t } from "intlayer";
+
+const molarMassCalculatorContent = {
+  content: {
+    Description: t({
+      en: "Select the mixture components and enter their shares in percent. A component cannot exceed 100%, and the total of all shares is automatically kept at 100% by redistributing the remainder between the other rows.",
+      uk: "Оберіть компоненти суміші та вкажіть їх частки у відсотках. Компонент не може бути більше 100%, а сума всіх часток автоматично підтримується на рівні 100% за рахунок перерозподілу залишку між іншими рядками.",
+    }),
+    Total: t({ en: "Total:", uk: "Сума:" }),
+    ComponentsCount: t({ en: "Components:", uk: "Компонентів:" }),
+    Component: t({ en: "Component", uk: "Компонент" }),
+    SelectGas: t({ en: "Select gas", uk: "Оберіть газ" }),
+    Share: t({ en: "Share, %", uk: "Частка, %" }),
+    MolarMass: t({ en: "Molar mass", uk: "Молярна маса" }),
+    RemoveComponent: t({ en: "Remove component", uk: "Видалити компонент" }),
+    AddComponent: t({ en: "Add component", uk: "Додати компонент" }),
+    RebalanceNote: t({
+      en: "When a share is decreased, the remainder is automatically passed to the first other row; when it is increased, it is taken from the other rows.",
+      uk: "При зменшенні частки поточний залишок автоматично передається до першого іншого рядка, а при збільшенні — знімається з інших рядків.",
+    }),
+    MixtureMolarMass: t({
+      en: "Molar mass of the mixture",
+      uk: "Молярна маса суміші",
+    }),
+    Copied: t({ en: "Copied", uk: "Скопійовано" }),
+    CopyResult: t({ en: "Copy result", uk: "Копіювати результат" }),
+    ErrorSelectComponent: t({
+      en: "Select a component.",
+      uk: "Оберіть компонент.",
+    }),
+    ErrorPercentNumber: t({
+      en: "The share must be a number.",
+      uk: "Частка має бути числом.",
+    }),
+    ErrorPercentMin: t({
+      en: "The share cannot be less than 0.",
+      uk: "Частка не може бути меншою за 0.",
+    }),
+    ErrorPercentMax: t({
+      en: "The share cannot be greater than 100.",
+      uk: "Частка не може бути більшою за 100.",
+    }),
+    ErrorNoComponents: t({
+      en: "Add at least one component.",
+      uk: "Додайте хоча б один компонент.",
+    }),
+    ErrorTotal: insert(
+      t({
+        en: "The components must add up to 100%. Now: {{total}}%.",
+        uk: "Сума компонентів має дорівнювати 100%. Зараз: {{total}}%.",
+      }),
+    ),
+    ErrorDuplicateGas: t({
+      en: "The same gas cannot be selected twice.",
+      uk: "Один і той самий газ не можна обирати двічі.",
+    }),
+    GasNames: {
+      "hydrogen": t({ en: "Hydrogen", uk: "Водень" }),
+      "helium": t({ en: "Helium", uk: "Гелій" }),
+      "water": t({ en: "Water", uk: "Вода" }),
+      "carbon_monoxide": t({ en: "Carbon monoxide", uk: "Монооксид вуглецю" }),
+      "nitrogen": t({ en: "Nitrogen", uk: "Азот" }),
+      "oxygen": t({ en: "Oxygen", uk: "Кисень" }),
+      "hydrogen_sulfide": t({ en: "Hydrogen sulfide", uk: "Сірководень" }),
+      "argon": t({ en: "Argon", uk: "Аргон" }),
+      "carbon_dioxide": t({ en: "Carbon dioxide", uk: "Діоксид вуглецю" }),
+      "air": t({ en: "Air", uk: "Повітря" }),
+      "methane": t({ en: "Methane", uk: "Метан" }),
+      "ethane": t({ en: "Ethane", uk: "Етан" }),
+      "propane": t({ en: "Propane", uk: "Пропан" }),
+      "i_butane": t({ en: "i-Butane", uk: "і-Бутан" }),
+      "n_butane": t({ en: "n-Butane", uk: "н-Бутан" }),
+      "i_pentane": t({ en: "i-Pentane", uk: "і-Пентан" }),
+      "n_pentane": t({ en: "n-Pentane", uk: "н-Пентан" }),
+      "n_hexane": t({ en: "n-Hexane", uk: "н-Гексан" }),
+      "n_heptane": t({ en: "n-Heptane", uk: "н-Гептан" }),
+      "n_octane": t({ en: "n-Octane", uk: "н-Октан" }),
+      "n_nonane": t({ en: "n-Nonane", uk: "н-Нонан" }),
+      "n_decane": t({ en: "n-Decane", uk: "н-Декан" }),
+      "neopentane": t({ en: "Neopentane", uk: "Неопентан" }),
+      "2_methylpentane": t({ en: "2-Methylpentane", uk: "2-Метилпентан" }),
+      "3_methylpentane": t({ en: "3-Methylpentane", uk: "3-Метилпентан" }),
+      "2_2_dimethylbutane": t({ en: "2,2-Dimethylbutane", uk: "2,2-Диметилбутан" }),
+      "2_3_dimethylbutane": t({ en: "2,3-Dimethylbutane", uk: "2,3-Диметилбутан" }),
+      "cyclopropane": t({ en: "Cyclopropane", uk: "Циклопропан" }),
+      "cyclobutane": t({ en: "Cyclobutane", uk: "Циклобутан" }),
+      "cyclopentane": t({ en: "Cyclopentane", uk: "Циклопентан" }),
+      "cyclohexane": t({ en: "Cyclohexane", uk: "Циклогексан" }),
+      "ethyne": t({ en: "Ethyne (acetylene)", uk: "Етин (ацетилен)" }),
+      "ethene": t({ en: "Ethene (ethylene)", uk: "Етен (етилен)" }),
+      "propene": t({ en: "Propene (propylene)", uk: "Пропен (пропілен)" }),
+      "benzene": t({ en: "Benzene", uk: "Бензен" }),
+      "butanes_average": t({ en: "Butanes (ave)", uk: "Бутани (сер.)" }),
+      "pentanes_average": t({ en: "Pentanes (ave)", uk: "Пентани (сер.)" }),
+      "hexanes_average": t({ en: "Hexanes (ave)", uk: "Гексани (сер.)" }),
+      "butenes_average": t({ en: "Butenes (ave)", uk: "Бутени (сер.)" }),
+      "pentenes_average": t({ en: "Pentenes (ave)", uk: "Пентени (сер.)" }),
+    },
+  },
+  key: "molar-mass-calculator",
+} satisfies Dictionary;
+
+export default molarMassCalculatorContent;

@@ -17,8 +17,10 @@ import { createDiffReportPdf } from "@/lib/createDiffReportPdf";
 import { createSnapshotReportPdf } from "@/lib/createSnapshotReportPdf";
 import { Label } from "@/components/ui/label";
 import { TankMeasurement } from "./tank.types";
+import { useIntlayer } from "react-intlayer";
 
 export default function ReportsSelection() {
+  const content = useIntlayer("report-selection");
   const baseUrl = import.meta.env.VITE_API_URL || "http://127.0.0.1:5000";
   const today: Date = new Date();
   const yesterday: Date = ((d) => new Date(d.setDate(d.getDate() - 1)))(
@@ -33,27 +35,26 @@ export default function ReportsSelection() {
     <div className="flex h-auto w-full flex-col items-center justify-center  md:flex-row">
       <Tabs defaultValue="daily" className="h-62 w-full">
         <TabsList className="grid h-auto w-full grid-cols-2">
-          <TabsTrigger value="daily">На дату</TabsTrigger>
-          <TabsTrigger value="period">За період</TabsTrigger>
+          <TabsTrigger value="daily">{content.DailyTab}</TabsTrigger>
+          <TabsTrigger value="period">{content.PeriodTab}</TabsTrigger>
         </TabsList>
         <TabsContent value="daily">
           <Card className="h-52 py-4 gap-2 justify-between">
             <CardHeader>
-              <CardTitle>Звіт на обрану дату та час</CardTitle>
+              <CardTitle>{content.DailyTitle}</CardTitle>
               <CardDescription>
-                Вичерпний звіт, що документує показники резервуарів на обрану
-                користувачем дату.
+                {content.DailyDescription}
               </CardDescription>
             </CardHeader>
             <CardContent className="space-y-2">
               <div className="flex w-full flex-row justify-between gap-2">
-                <Label className="flex-none">Обрана дата</Label>
+                <Label className="flex-none">{content.SelectedDate}</Label>
                 <DateTimePicker
                   value={baseDate}
                   onChange={(value) => value && setBaseDate(value)}
                   granularity="minute"
                   className="w-auto flex-1 text-foreground max-w-96"
-                  placeholder="Оберіть дату"
+                  placeholder={content.SelectDate.value}
                 />
               </div>
             </CardContent>
@@ -88,10 +89,10 @@ export default function ReportsSelection() {
                   aria-hidden="true"
                   className={isGeneratingBaseReport ? "animate-download-down" : undefined}
                 />
-                {isGeneratingBaseReport ? "Формування PDF…" : "Сформувати PDF"}
+                {isGeneratingBaseReport ? content.GeneratingPdf : content.GeneratePdf}
               </Button>
               <Button className="bg-green-800" hidden={true}>
-                Create Excel
+                {content.CreateExcel}
               </Button>
             </CardFooter>
           </Card>
@@ -99,10 +100,9 @@ export default function ReportsSelection() {
         <TabsContent value="period">
           <Card className="h-52 py-4 gap-2 justify-between">
             <CardHeader>
-              <CardTitle>Звіт за період</CardTitle>
+              <CardTitle>{content.PeriodTitle}</CardTitle>
               <CardDescription>
-                Звіт порівнює значення параметрів резервуарів між двома обраними
-                датами.
+                {content.PeriodDescription}
               </CardDescription>
             </CardHeader>
             <CardContent className="space-y-2">
@@ -148,10 +148,10 @@ export default function ReportsSelection() {
                   aria-hidden="true"
                   className={isGeneratingDiffReport ? "animate-download-down" : undefined}
                 />
-                {isGeneratingDiffReport ? "Формування PDF…" : "Сформувати PDF"}
+                {isGeneratingDiffReport ? content.GeneratingPdf : content.GeneratePdf}
               </Button>
               <Button className="bg-green-800" hidden={true}>
-                Create Excel
+                {content.CreateExcel}
               </Button>
             </CardFooter>
           </Card>

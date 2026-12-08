@@ -41,6 +41,7 @@ import { Separator } from "@/components/ui/separator";
 import { Switch } from "@/components/ui/switch";
 import { cn } from "@/lib/utils";
 import { toast } from "sonner";
+import { useIntlayer } from "react-intlayer";
 
 const API_BASE_URL = import.meta.env.VITE_API_URL || "http://127.0.0.1:5000";
 
@@ -49,6 +50,7 @@ interface TankDrawerProps {
 }
 
 function TankDrawerElements({ values }: TankDrawerProps) {
+  const content = useIntlayer("tank-drawer");
   const formSchema = z.object({
     max_allowed_level: z.nullable(
       z.number().check(z.gte(0), z.lte(values.max_graduration_level ?? 20000)),
@@ -81,7 +83,7 @@ function TankDrawerElements({ values }: TankDrawerProps) {
       const tankIdentifier = values.value ?? values.id;
 
       if (!tankIdentifier) {
-        toast("Не вдалося визначити резервуар для збереження налаштувань.");
+        toast(content.UnknownTank.value);
         return;
       }
 
@@ -119,9 +121,9 @@ function TankDrawerElements({ values }: TankDrawerProps) {
           throw new Error("Failed to save tank settings");
         }
 
-        toast.info("Налаштування резервуару збережено успішно.");
+        toast.info(content.SaveSuccess.value);
       } catch (error) {
-        toast.error("Помилка під час збереження налаштувань резервуару.");
+        toast.error(content.SaveError.value);
       }
     },
   });
@@ -168,7 +170,7 @@ function TankDrawerElements({ values }: TankDrawerProps) {
                     return (
                       <Field data-invalid={isInvalid}>
                         <FieldLabel htmlFor={field.name}>
-                          Макс. аварійний рівень, мм
+                          {content.MaxAllowedLevel}
                         </FieldLabel>
                         <Input
                           id={field.name}
@@ -199,7 +201,7 @@ function TankDrawerElements({ values }: TankDrawerProps) {
                     return (
                       <Field data-invalid={isInvalid}>
                         <FieldLabel htmlFor={field.name}>
-                          Мін. аварійний рівень, мм
+                          {content.MinAllowedLevel}
                         </FieldLabel>
                         <Input
                           id={field.name}
@@ -231,10 +233,10 @@ function TankDrawerElements({ values }: TankDrawerProps) {
                       <Field data-invalid={isInvalid}>
                         <div className="flex items-center justify-between">
                           <FieldLabel htmlFor={field.name}>
-                            Поріг об&apos;єму, м³
+                            {content.VolumeThreshold}
                           </FieldLabel>
                           <Switch
-                            aria-label="Увімкнути поріг об'єму"
+                            aria-label={content.EnableVolumeThreshold.value}
                             checked={volumeThresholdEnabled}
                             onCheckedChange={handleVolumeToggle}
                             aria-checked={volumeThresholdEnabled}
@@ -274,10 +276,10 @@ function TankDrawerElements({ values }: TankDrawerProps) {
                       <Field data-invalid={isInvalid}>
                         <div className="flex items-center justify-between">
                           <FieldLabel htmlFor={field.name}>
-                            Поріг маси, т
+                            {content.MassThreshold}
                           </FieldLabel>
                           <Switch
-                            aria-label="Увімкнути поріг маси"
+                            aria-label={content.EnableMassThreshold.value}
                             checked={massThresholdEnabled}
                             onCheckedChange={handleMassToggle}
                             aria-checked={massThresholdEnabled}
@@ -309,7 +311,7 @@ function TankDrawerElements({ values }: TankDrawerProps) {
                   }}
                 />
                 <Button type="submit" form="form">
-                  Зберегти
+                  {content.Save}
                 </Button>
               </FieldGroup>
             </form>
@@ -318,56 +320,56 @@ function TankDrawerElements({ values }: TankDrawerProps) {
       </div>
       <div className="flex flex-row w-full">
         <div className="flex flex-col w-full px-4 min-h-96 gap-y-1">
-          <Label className="font-bold">Об'єм при 15 С</Label>
+          <Label className="font-bold">{content.Volume15}</Label>
           <Label className="mb-0.5">{`${values.standard_gross_volume_at15_c ?? "-"} м³`}</Label>
           <Separator />
-          <Label className="font-bold">Густина продукту</Label>
+          <Label className="font-bold">{content.ProductDensity}</Label>
           <Label className="mb-0.5">{`${values.observed_density ?? "-"} т/м³`}</Label>
           <Separator />
-          <Label className="font-bold">Маса (РФ) у вакуумі</Label>
+          <Label className="font-bold">{content.ProductMassVacuum}</Label>
           <Label className="mb-0.5">{`${values.standard_gross_mass_in_vacuume ?? "-"} т`}</Label>
           <Separator />
-          <Label className="font-bold">Маса (РФ)</Label>
+          <Label className="font-bold">{content.ProductMass}</Label>
           <Label className="mb-0.5">{`${values.product_mass ?? "-"} т`}</Label>
           <Separator />
-          <Label className="font-bold">Маса (ПФ) у вакуумі</Label>
+          <Label className="font-bold">{content.VaporMassVacuum}</Label>
           <Label className="mb-0.5">{`${values.vapor_gross_mass_in_vacuume ?? "-"} т`}</Label>
           <Separator />
-          <Label className="font-bold">Маса (ПФ)</Label>
+          <Label className="font-bold">{content.VaporMass}</Label>
           <Label className="mb-0.5">{`${values.vapor_gross_mass ?? "-"} т`}</Label>
           <Separator />
-          <Label className="font-bold">Загальна маса продукту</Label>
+          <Label className="font-bold">{content.TotalProductMass}</Label>
           <Label className="mb-0.5">{`${values.gas_product_mass ?? "-"} т`}</Label>
           <Separator />
-          <Label className="font-bold">Молярна маса</Label>
+          <Label className="font-bold">{content.MolarMass}</Label>
           <Label className="mb-0.5">{`${values.molar_mass ?? "-"}`}</Label>
         </div>
         <div className="flex flex-col w-full px-4 min-h-96 gap-y-1">
-          <Label className="font-bold">Рівень продукту</Label>
+          <Label className="font-bold">{content.ProductLevel}</Label>
           <Label className="">{`${values.product_level ?? "-"} мм`}</Label>
           <Separator />
-          <Label className="font-bold">Рівень осаду</Label>
+          <Label className="font-bold">{content.SedimentLevel}</Label>
           <Label className="mb-0.5">{`${values.sediment_level ?? "-"} мм`}</Label>
           <Separator />
-          <Label className="font-bold">Температура ПФ</Label>
+          <Label className="font-bold">{content.VaporTemperature}</Label>
           <Label className="mb-0.5">{`${values.free_temperature ?? "-"} C`}</Label>
           <Separator />
-          <Label className="font-bold">Температура РФ</Label>
+          <Label className="font-bold">{content.ProductTemperature}</Label>
           <Label className="mb-0.5">{`${values.product_temperature ?? "-"} C`}</Label>
           <Separator />
-          <Label className="font-bold">Тиск</Label>
+          <Label className="font-bold">{content.Pressure}</Label>
           <Label className="mb-0.5">{`${values.pressure ?? "-"} bar`}</Label>
           <Separator />
-          <Label className="font-bold">Зайнятий об'єм</Label>
+          <Label className="font-bold">{content.TotalObservedVolume}</Label>
           <Label className="mb-0.5">{`${values.total_observed_volume ?? "-"} м³`}</Label>
           <Separator />
-          <Label className="font-bold">Нормований об'єм</Label>
+          <Label className="font-bold">{content.GrossObservedVolume}</Label>
           <Label className="mb-0.5">{`${values.gross_observed_volume ?? "-"} м³`}</Label>
           <Separator />
-          <Label className="font-bold">Вільний об'єм</Label>
+          <Label className="font-bold">{content.FreeVolume}</Label>
           <Label className="mb-0.5">{`${values.vapor_gross_observed_volume ?? "-"} м³`}</Label>
           <Separator />
-          <Label className="font-bold">Об'єм осаду</Label>
+          <Label className="font-bold">{content.SedimentVolume}</Label>
           <Label className="mb-0.5">{`${values.sediment_volume ?? "-"} м³`}</Label>
         </div>
       </div>
@@ -388,6 +390,7 @@ export default function TankDrawer({
 }: PropsWithChildren<TankDrawerProps>) {
   const [open, setOpen] = useState(false);
   const isDesktop = !useIsMobile();
+  const content = useIntlayer("tank-drawer");
 
   if (isDesktop) {
     return (
@@ -400,7 +403,9 @@ export default function TankDrawer({
         </DialogTrigger>
         <DialogContent className="sm:max-w-[800px]" aria-describedby={undefined}>
           <DialogHeader className="">
-            <DialogTitle>Tank: {values?.label}</DialogTitle>
+            <DialogTitle>
+              {content.TankTitle} {values?.label}
+            </DialogTitle>
           </DialogHeader>
           <TankDrawerElements values={values} />
         </DialogContent>
@@ -417,14 +422,16 @@ export default function TankDrawer({
       </DrawerTrigger>
       <DrawerContent aria-describedby={undefined}>
         <DrawerHeader className="px-2 py-0 text-left">
-          <DrawerTitle>Tank: {values?.label}</DrawerTitle>
+          <DrawerTitle>
+            {content.TankTitle} {values?.label}
+          </DrawerTitle>
         </DrawerHeader>
         <div className="px-4 w-full h-full">
           <TankDrawerElements values={values} />
         </div>
         <DrawerFooter className="pt-2">
           <DrawerClose asChild>
-            <Button variant="outline">Cancel</Button>
+            <Button variant="outline">{content.Cancel}</Button>
           </DrawerClose>
         </DrawerFooter>
       </DrawerContent>

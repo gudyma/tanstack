@@ -144,17 +144,17 @@ function RouteComponent() {
               <thead>
                 <tr className="">
                   <th className="text-center font-black text-md">{tanks[0]?.park ?? "-"}</th>
-                  <th className="text-right font-medium text-sm">ПФ</th>
-                  <th className="text-right font-medium text-sm">РФ</th>
+                  <th className="text-right font-medium text-sm">{content.VaporPhase}</th>
+                  <th className="text-right font-medium text-sm">{content.LiquidPhase}</th>
                   <th className="text-md text-right font-bold text-sky-900 bg-sky-500/15 dark:text-sky-200 dark:bg-sky-300/10">
-                    Загалом
+                    {content.Total}
                   </th>
                 </tr>
               </thead>
 
               <tbody className="text-sm text-slate-800 dark:text-slate-200">
                 <tr>
-                  <td>Mаса вакуум, т</td>
+                  <td>{content.MassVacuum}</td>
                   <td className="text-right">{sumValues?.VaporMassSumVacuum?.toFixed(3) ?? "—"}</td>
                   <td className="text-right">{sumValues?.ProductMassSumVacuum?.toFixed(3) ?? "—"}</td>
                   <td className="text-md text-right font-bold text-slate-950 bg-sky-500/15 dark:text-white dark:bg-sky-300/10">
@@ -162,7 +162,7 @@ function RouteComponent() {
                   </td>
                 </tr>
                 <tr>
-                  <td>Маса повітря, т</td>
+                  <td>{content.MassAir}</td>
                   <td className="text-right">{sumValues?.VaporMassSum?.toFixed(3) ?? "—"}</td>
                   <td className="text-right">{sumValues?.ProductMassSum?.toFixed(3) ?? "—"}</td>
                   <td className="text-md text-right font-bold text-slate-950 bg-sky-500/15 dark:text-white dark:bg-sky-300/10">
@@ -182,18 +182,27 @@ function RouteComponent() {
                 timeDataUpdated
                   ? format(timeDataUpdated, "HH:mm:ss dd.MM")
                   : "-"
-              } : Об'єм `}
-              valueLabel={`${sumValues?.ObservedVolumeSum?.toFixed(3) ?? "-"} из ${sumValues?.FullVolumeSum?.toFixed(3) ?? "-"}  м³`}
+              } : ${content.Volume.value} `}
+              valueLabel={
+                content.VolumeOf({
+                  value: sumValues?.ObservedVolumeSum?.toFixed(3) ?? "-",
+                  max: sumValues?.FullVolumeSum?.toFixed(3) ?? "-",
+                }).value
+              }
               size="sm"
               color="var(--chart-1)"
               className=""
             />
             <div className="flex flex-row w-full justify-between text-sm">
               <div>
-                V<sub>віл</sub>:
+                V<sub>{content.FreeSubscript}</sub>:
                 {` ${sumValues?.FreeVolumeSum?.toFixed(3) ?? "-"}  м³`}
               </div>
-              <div>{`Наповн.: ${sumValues?.VolumeSpeedSum?.toFixed(1) ?? "-"}  м³/год`}</div>
+              <div>
+                {content.Filling({
+                  value: sumValues?.VolumeSpeedSum?.toFixed(1) ?? "-",
+                })}
+              </div>
             </div>
           </div>
           <Button

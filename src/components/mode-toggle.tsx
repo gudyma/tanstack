@@ -4,14 +4,16 @@ import { CheckIcon, Moon, Sun, Settings } from "lucide-react";
 import * as React from "react";
 
 import { cn } from "@/lib/utils";
+import { useIntlayer } from "react-intlayer";
 
 const themeOptions = [
-	{ value: "theme-light", label: "Light", icon: Sun },
-	{ value: "dark", label: "Dark", icon: Moon },
-	{ value: "system", label: "System", icon: Settings },
+	{ value: "theme-light", labelKey: "Light", icon: Sun },
+	{ value: "dark", labelKey: "Dark", icon: Moon },
+	{ value: "system", labelKey: "System", icon: Settings },
 ] as const;
 
 export function ModeToggle() {
+	const content = useIntlayer("mode-toggle");
 	const [theme, setThemeState] = React.useState<
 		"theme-light" | "dark" | "system"
 	>("theme-light");
@@ -31,10 +33,10 @@ export function ModeToggle() {
 
 	return (
 		<ol
-			aria-label="Choose theme"
+			aria-label={content.ChooseTheme.value}
 			className="divide-text/20 divide-y divide-dashed rounded-2xl overflow-y-auto p-1"
 		>
-			{themeOptions.map(({ value, label, icon: Icon }) => (
+			{themeOptions.map(({ value, labelKey, icon: Icon }) => (
 				<li className="py-1" key={value}>
 					<button
 						type="button"
@@ -49,7 +51,7 @@ export function ModeToggle() {
 							{theme === value ? (
 								<CheckIcon size={20} className="mr-2" aria-hidden="true" />
 							) : null}
-							{label}
+							{content[labelKey]}
 						</span>
 						<Icon size={20} className="text-neutral shrink-0" aria-hidden="true" />
 					</button>

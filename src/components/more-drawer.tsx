@@ -58,6 +58,7 @@ export default function MoreDrawer({
   const [open, setOpen] = useState(false);
   const isDesktop = !useIsMobile();
   const { dockMoreLabel } = useIntlayer("navigation-dock");
+  const { CloseButton } = useIntlayer("common");
 
   if (isDesktop) {
     return (
@@ -99,7 +100,7 @@ export default function MoreDrawer({
         <LazyContent />
         <DrawerFooter className="pt-2">
           <DrawerClose asChild>
-            <Button variant="outline">Close</Button>
+            <Button variant="outline">{CloseButton}</Button>
           </DrawerClose>
         </DrawerFooter>
       </DrawerContent>
