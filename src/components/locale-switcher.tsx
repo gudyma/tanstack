@@ -1,7 +1,6 @@
 import { useLocation } from "@tanstack/react-router";
 import {
   getHTMLTextDir,
-  getLocaleName,
   getPathWithoutLocale,
   getPrefix,
 } from "intlayer";
@@ -10,9 +9,16 @@ import { setLocaleInStorage, useIntlayer, useLocale } from "react-intlayer";
 import { LocalizedLink, type To } from "./localized-link";
 import { cn } from "@/lib/utils";
 import { CheckIcon } from "lucide-react";
+import { Badge } from "@/components/ui/badge";
+import { getNativeLocaleName, isOriginalLocale } from "@/lib/locale-meta";
 
 export const LocaleSwitcher: FC = () => {
-  const { localeSwitcherLabel } = useIntlayer("locale-switcher");
+  const {
+    localeSwitcherLabel,
+    languageListLabel,
+    originalTranslation,
+    aiTranslation,
+  } = useIntlayer("locale-switcher");
   const { pathname } = useLocation();
 
   const { availableLocales, locale } = useLocale();
@@ -20,13 +26,16 @@ export const LocaleSwitcher: FC = () => {
   const pathWithoutLocale = getPathWithoutLocale(pathname);
 
   return (
-    <ol className="divide-text/20 divide-y divide-dashed rounded-2xl overflow-y-auto p-1">
+    <ol
+      aria-label={languageListLabel.value}
+      className="divide-text/20 divide-y divide-dashed rounded-2xl overflow-y-auto p-1"
+    >
       {availableLocales.map((localeEl) => (
         <li className="py-1" key={localeEl}>
           <LocalizedLink
             aria-current={localeEl === locale ? "page" : undefined}
             aria-label={
-              localeSwitcherLabel({ language: getLocaleName(localeEl) }).value
+              localeSwitcherLabel({ language: getNativeLocaleName(localeEl) }).value
             }
             onClick={() => setLocaleInStorage(localeEl)}
             params={{ locale: getPrefix(localeEl).localePrefix }}
@@ -47,10 +56,18 @@ export const LocaleSwitcher: FC = () => {
                   {localeEl === locale ? (
                     <CheckIcon size={20} className="mr-2" />
                   ) : null}
-                  {getLocaleName(localeEl)}{" "}
+                  {getNativeLocaleName(localeEl)}{" "}
                 </span>
               </div>
-              <span className="text-neutral text-sm text-nowrap">
+              <span className="flex flex-row items-center gap-2 text-neutral text-sm text-nowrap">
+                <Badge
+                  variant={isOriginalLocale(localeEl) ? "secondary" : "outline"}
+                  className="font-normal"
+                >
+                  {isOriginalLocale(localeEl)
+                    ? originalTranslation
+                    : aiTranslation}
+                </Badge>
                 {localeEl.toUpperCase()}
               </span>
             </div>

@@ -1,6 +1,5 @@
 import { Fragment, useId, useState } from "react";
 import { format, startOfDay, startOfMinute, startOfMonth } from "date-fns";
-import { enGB, uk } from "date-fns/locale";
 import { CalendarDays, Check, X } from "lucide-react";
 import { useIntlayer, useLocale } from "react-intlayer";
 
@@ -22,6 +21,7 @@ import {
   type DateTimeRange,
 } from "@/lib/date-time-range";
 import { cn } from "@/lib/utils";
+import { useDateFnsLocale } from "@/lib/date-fns-locale";
 
 interface DateTimeRangePickerProps {
   value: DateTimeRange;
@@ -40,7 +40,7 @@ const copyRange = (range: DateTimeRange): DateTimeRange => ({
 function DateTimeRangePicker({ value, onChange, disabled, className, id }: DateTimeRangePickerProps) {
   const content = useIntlayer("date-time-range-picker");
   const { locale } = useLocale();
-  const calendarLocale = locale === "uk" ? uk : enGB;
+  const calendarLocale = useDateFnsLocale(locale);
   const uid = useId();
   const [open, setOpen] = useState(false);
   const [now, setNow] = useState(() => new Date());
