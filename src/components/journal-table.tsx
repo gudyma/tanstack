@@ -43,7 +43,7 @@ export default function JournalTable({
   onPaginationChange: OnChangeFn<PaginationState>;
   onLoadingChange: (loading: boolean) => void;
 }) {
-  const content = useIntlayer("journalContent");
+  const content = useIntlayer("journal-page");
   const dataLoadError = content.DataLoadError.value;
   const empty: ColumnDef<
     typeof journalTableFeatures,

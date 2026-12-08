@@ -36,7 +36,7 @@ export const Route = createFileRoute("/{-$locale}/")({
 function RouteComponent() {
   const loaderData = Route.useLoaderData();
 
-  const content = useIntlayer("tankContent");
+  const content = useIntlayer("tank-summary");
   const [tanks, setTanks] = useState<TankMeasurement[]>(loaderData);
 
   const sumValues = tanks?.reduce(

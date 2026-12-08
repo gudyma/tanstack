@@ -123,7 +123,7 @@ export const Route = createFileRoute("/{-$locale}/journal")({
 function RouteComponent() {
   const loaderData: Tank[] = Route.useLoaderData();
 
-  const content = useIntlayer("journalContent");
+  const content = useIntlayer("journal-page");
   const { locale } = useLocale();
 
   const parameterOptions = useMemo<Option[]>(

@@ -13,6 +13,16 @@ const config: IntlayerConfig = {
   routing: {
     enableProxy: false, // Default: true
   },
+  build: {
+    // Rewrite useIntlayer() calls so each page only bundles the dictionaries
+    // it uses...
+    optimize: true,
+  },
+  dictionary: {
+    // ...and loads them per locale on demand, so only the active language
+    // is downloaded.
+    importMode: "dynamic",
+  },
   internationalization: {
     defaultLocale: Locales.UKRAINIAN,
     locales: [
