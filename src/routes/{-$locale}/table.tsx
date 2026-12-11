@@ -216,11 +216,10 @@ function RouteComponent() {
                         width: header.getSize(),
                         zIndex: index === 0 ? 3 : 2,
                       },
-                      className: `sticky h-8 pl-1 pr-2 top-0 border-r whitespace-nowrap [&:has([role=checkbox])]:pr-0 [&>[role=checkbox]]:translate-y-[2px]${
-                        index === 0
+                      className: `sticky h-8 pl-1 pr-2 top-0 border-r whitespace-nowrap [&:has([role=checkbox])]:pr-0 [&>[role=checkbox]]:translate-y-[2px]${index === 0
                           ? " bg-muted left-6 font-bold"
                           : " font-medium"
-                      }`,
+                        }`,
                     }}
                   >
                     <div className="flex flex-row items-center justify-between">
@@ -384,7 +383,7 @@ function RouteComponent() {
                       // renderer for cell
                       flexRender(
                         cell.column.columnDef.aggregatedCell ??
-                          cell.column.columnDef.cell,
+                        cell.column.columnDef.cell,
                         cell.getContext(),
                       )
                     ) : cell.getIsPlaceholder() ? null : ( // For cells with repeated values, render null
@@ -425,6 +424,7 @@ function RouteComponent() {
         <div className="flex gap-2">
           <ColumnVisibilityMenu table={table} />
           <Button
+            aria-label={isMuted ? "Unmute" : "Mute"}
             variant="outline"
             size="sm"
             onClick={() => setIsMuted(!isMuted)}

@@ -60,6 +60,7 @@ export default defineConfig({
   },
   nitro: {
     preset: "bun",
+    plugins: ["./src/server/plugins/mqtt-shutdown.ts"],
     prerender: {
       routes: ["/", "/tank", "/table", "/journal"],
     },

@@ -26,6 +26,8 @@ type Listener = (event: BridgeEvent) => void;
 interface Bridge {
   client: MqttClient | null;
   connected: boolean;
+  stopping?: boolean;
+  shutdownRegistered?: boolean;
   lastPayload: string | null;
   listeners: Set<Listener>;
 }
@@ -55,8 +57,33 @@ function setConnected(connected: boolean) {
   emit({ type: "status", connected });
 }
 
+function stopClient() {
+  const client = bridge.client;
+  bridge.client = null;
+  // Force-close even when the initial connection never succeeded.
+  client?.end(true);
+  setConnected(false);
+}
+
+export function shutdownMqttBridge() {
+  bridge.stopping = true;
+  stopClient();
+  bridge.listeners.clear();
+}
+
 function ensureConnected() {
-  if (bridge.client) return;
+  if (bridge.client || bridge.stopping) return;
+
+  if (!bridge.shutdownRegistered) {
+    bridge.shutdownRegistered = true;
+    for (const signal of ["SIGINT", "SIGTERM"] as const) {
+      process.once(signal, () => {
+        shutdownMqttBridge();
+        // Preserve normal signal termination when no server handler owns it.
+        if (process.listenerCount(signal) === 0) process.kill(process.pid, signal);
+      });
+    }
+  }
 
   const env = process.env;
   const url = env.MQTT_URL || "ws://localhost:8080/mqtt";
@@ -72,20 +99,27 @@ function ensureConnected() {
   bridge.client = client;
 
   client.on("connect", () => {
+    if (bridge.client !== client) return;
     setConnected(true);
     client.subscribe(topic, (error) => {
       if (error) console.error("[mqtt-bridge] subscription error:", error);
     });
   });
   client.on("message", (_topic, message) => {
+    if (bridge.client !== client) return;
     const payload = message.toString();
     bridge.lastPayload = payload;
     emit({ type: "tanks", payload });
   });
-  client.on("close", () => setConnected(false));
-  client.on("offline", () => setConnected(false));
+  const disconnected = () => {
+    if (bridge.client === client) setConnected(false);
+  };
+  client.on("close", disconnected);
+  client.on("offline", disconnected);
   client.on("error", (error) => {
-    console.error("[mqtt-bridge] MQTT error:", error.message);
+    if (bridge.client === client) {
+      console.error("[mqtt-bridge] MQTT error:", error);
+    }
   });
 }
 
@@ -95,6 +129,10 @@ function ensureConnected() {
  * Returns an unsubscribe function.
  */
 export function subscribeToTanks(listener: Listener): () => void {
+  if (bridge.stopping) {
+    listener({ type: "status", connected: false });
+    return () => {};
+  }
   ensureConnected();
   bridge.listeners.add(listener);
   listener({ type: "status", connected: bridge.connected });
@@ -103,5 +141,6 @@ export function subscribeToTanks(listener: Listener): () => void {
   }
   return () => {
     bridge.listeners.delete(listener);
+    if (bridge.listeners.size === 0) stopClient();
   };
 }

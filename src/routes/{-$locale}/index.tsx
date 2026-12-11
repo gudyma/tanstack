@@ -178,11 +178,10 @@ function RouteComponent() {
             <Meter
               value={sumValues?.ObservedVolumeSum ?? 0}
               max={sumValues?.FullVolumeSum ?? 0}
-              label={`${
-                timeDataUpdated
+              label={`${timeDataUpdated
                   ? format(timeDataUpdated, "HH:mm:ss dd.MM")
                   : "-"
-              } : ${content.Volume.value} `}
+                } : ${content.Volume.value} `}
               valueLabel={
                 content.VolumeOf({
                   value: sumValues?.ObservedVolumeSum?.toFixed(3) ?? "-",
@@ -206,6 +205,7 @@ function RouteComponent() {
             </div>
           </div>
           <Button
+            aria-label={isMuted ? "Unmute" : "Mute"}
             variant="outline"
             size="sm"
             onClick={() => setIsMuted(!isMuted)}
