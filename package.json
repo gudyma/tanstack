@@ -17,7 +17,8 @@
     "build": "bun vite build",
     "start": "bun run -b .output/server/index.mjs",
     "analyze": "ANALYZE=true bun vite build",
-    "build:pdf-fonts": "bun scripts/build-pdf-vfs.mjs"
+    "build:pdf-fonts": "bun scripts/build-pdf-vfs.mjs",
+    "mqtt-password": "bun scripts/mqtt-password.ts"
   },
   "dependencies": {
     "@fontsource/inter-tight": "^5.3.0",

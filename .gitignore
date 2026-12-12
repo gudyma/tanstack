@@ -9,6 +9,9 @@
 .env.local
 .env.*.local
 
+# keys that decrypt MQTT_PASSWORD (bun run mqtt-password keygen <file>)
+*.key
+
 # logs
 *.log
 npm-debug.log*

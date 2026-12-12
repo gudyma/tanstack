@@ -58,6 +58,8 @@ jobs:
         run: |
           # Runtime configuration template, see release/.env.example
           cp release/.env.example .output/.env.example
+          # Tool that encrypts MQTT_PASSWORD (scripts/mqtt-password.ts)
+          bun build scripts/mqtt-password.ts --target=bun --outfile .output/mqtt-password.mjs
           cd .output
           zip -r -q "../${{ steps.version.outputs.archive }}" .
           cd ..
@@ -81,6 +83,7 @@ jobs:
           \`\`\`
 
           All settings (port, API URL, MQTT broker and credentials) are described in \`.env.example\`.
+          The MQTT password is stored encrypted: create a key and encrypt it with \`bun mqtt-password.mjs\`.
           NOTES
           gh release create "$TAG" \
             "$ARCHIVE" "$ARCHIVE.sha256" \

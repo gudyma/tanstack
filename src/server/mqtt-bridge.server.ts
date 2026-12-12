@@ -6,16 +6,12 @@
  * browsers over Server-Sent Events (see src/routes/api/tanks/stream.ts).
  * Broker credentials therefore never reach the client bundle.
  *
- * Environment (read at runtime, not at build time):
- *   MQTT_URL                  broker URL, e.g. mqtt://broker:1883 or ws://broker:8080/mqtt
- *                             (default ws://localhost:8080/mqtt)
- *   MQTT_USERNAME             broker user (optional)
- *   MQTT_PASSWORD             broker password (optional)
- *   MQTT_TOPIC                topic prefix, subscribed as "<topic>/#" (default calcdata)
- *   MQTT_RECONNECT_PERIOD     ms between reconnect attempts (default 1000)
- *   MQTT_REJECT_UNAUTHORIZED  "true" to verify the broker's TLS certificate (default false)
+ * Settings: see src/server/mqtt-config.server.ts. Connection attempts, status
+ * changes and errors are written to the server log, without the password.
  */
 import mqtt, { type MqttClient } from "mqtt";
+import { readMqttConfig, redactUrl } from "./mqtt-config.server";
+import { errorMessage } from "./secrets.server";
 
 export type BridgeEvent =
   | { type: "tanks"; payload: string }
@@ -57,9 +53,26 @@ function setConnected(connected: boolean) {
   emit({ type: "status", connected });
 }
 
-function stopClient() {
+function log(message: string) {
+  console.log(`[mqtt-bridge] ${message}`);
+}
+
+/** During an outage, log the first reconnect attempts and then every 60th. */
+const LOG_EVERY_NTH_ATTEMPT = 60;
+function isLoggedAttempt(attempt: number) {
+  return attempt <= 3 || attempt % LOG_EVERY_NTH_ATTEMPT === 0;
+}
+
+const PASSWORD_STATE = {
+  none: "(none)",
+  plain: "<hidden, plain text>",
+  encrypted: "<hidden, decrypted>",
+} as const;
+
+function stopClient(reason: string) {
   const client = bridge.client;
   bridge.client = null;
+  if (client) log(`closing the broker connection (${reason})`);
   // Force-close even when the initial connection never succeeded.
   client?.end(true);
   setConnected(false);
@@ -67,7 +80,7 @@ function stopClient() {
 
 export function shutdownMqttBridge() {
   bridge.stopping = true;
-  stopClient();
+  stopClient("server is shutting down");
   bridge.listeners.clear();
 }
 
@@ -85,24 +98,56 @@ function ensureConnected() {
     }
   }
 
-  const env = process.env;
-  const url = env.MQTT_URL || "ws://localhost:8080/mqtt";
-  const topic = (env.MQTT_TOPIC || "calcdata") + "/#";
+  let config;
+  try {
+    config = readMqttConfig();
+  } catch (error) {
+    console.error(`[mqtt-bridge] not connecting: ${errorMessage(error)}`);
+    return;
+  }
+  const { topic } = config;
+  const url = redactUrl(config.url);
+  const clientId = "mira_web_server_" + Math.random().toString(16).slice(2, 10);
 
-  const client = mqtt.connect(url, {
-    clientId: "mira_web_server_" + Math.random().toString(16).slice(2, 10),
-    username: env.MQTT_USERNAME || undefined,
-    password: env.MQTT_PASSWORD || undefined,
-    reconnectPeriod: Number(env.MQTT_RECONNECT_PERIOD) || 1000,
-    rejectUnauthorized: env.MQTT_REJECT_UNAUTHORIZED === "true",
+  log(
+    `connecting to ${url} (clientId=${clientId}` +
+      `, username=${config.username ?? "(none)"}` +
+      `, password=${PASSWORD_STATE[config.passwordSource]}` +
+      `, topic=${topic}` +
+      `, reconnectPeriod=${config.reconnectPeriod} ms` +
+      `, rejectUnauthorized=${config.rejectUnauthorized})`,
+  );
+
+  const client = mqtt.connect(config.url, {
+    clientId,
+    username: config.username,
+    password: config.password,
+    reconnectPeriod: config.reconnectPeriod,
+    rejectUnauthorized: config.rejectUnauthorized,
   });
   bridge.client = client;
 
-  client.on("connect", () => {
+  let attempt = 0; // reconnect attempts since the last successful connection
+  let lastError = "";
+
+  client.on("connect", (connack) => {
     if (bridge.client !== client) return;
+    attempt = 0;
+    lastError = "";
+    log(
+      `connected to ${url} (clientId=${clientId}` +
+        `, sessionPresent=${connack.sessionPresent}` +
+        `, returnCode=${connack.reasonCode ?? connack.returnCode ?? 0})`,
+    );
     setConnected(true);
-    client.subscribe(topic, (error) => {
-      if (error) console.error("[mqtt-bridge] subscription error:", error);
+    client.subscribe(topic, (error, granted) => {
+      if (bridge.client !== client) return;
+      if (error) {
+        console.error(`[mqtt-bridge] cannot subscribe to ${topic}: ${errorMessage(error)}`);
+        return;
+      }
+      const grants = (granted ?? []).map((grant) => `${grant.topic} (qos ${grant.qos})`);
+      log(`subscribed to ${grants.join(", ") || topic}`);
     });
   });
   client.on("message", (_topic, message) => {
@@ -111,15 +156,38 @@ function ensureConnected() {
     bridge.lastPayload = payload;
     emit({ type: "tanks", payload });
   });
-  const disconnected = () => {
-    if (bridge.client === client) setConnected(false);
-  };
-  client.on("close", disconnected);
-  client.on("offline", disconnected);
+  client.on("close", () => {
+    if (bridge.client !== client) return;
+    if (bridge.connected) log(`connection to ${url} closed`);
+    setConnected(false);
+  });
+  client.on("offline", () => {
+    if (bridge.client !== client) return;
+    // mqtt.js emits "offline" before our "close" handler runs.
+    if (bridge.connected) log(`connection to ${url} lost`);
+    setConnected(false);
+    log(`offline, retrying every ${config.reconnectPeriod} ms`);
+  });
+  client.on("reconnect", () => {
+    if (bridge.client !== client) return;
+    attempt += 1;
+    if (!isLoggedAttempt(attempt)) return;
+    const note =
+      attempt === 3 ? `; from now on every ${LOG_EVERY_NTH_ATTEMPT}th attempt is logged` : "";
+    log(`reconnecting to ${url} (attempt ${attempt}${note})`);
+  });
+  client.on("disconnect", (packet) => {
+    if (bridge.client !== client) return;
+    log(`broker sent DISCONNECT (reasonCode=${packet.reasonCode ?? 0})`);
+  });
   client.on("error", (error) => {
-    if (bridge.client === client) {
-      console.error("[mqtt-bridge] MQTT error:", error);
-    }
+    if (bridge.client !== client) return;
+    const text = errorMessage(error);
+    // The same error repeating during an outage is logged like the attempts.
+    if (text === lastError && !isLoggedAttempt(attempt)) return;
+    lastError = text;
+    const during = attempt ? ` (attempt ${attempt})` : "";
+    console.error(`[mqtt-bridge] MQTT error${during}: ${text}`);
   });
 }
 
@@ -141,6 +209,6 @@ export function subscribeToTanks(listener: Listener): () => void {
   }
   return () => {
     bridge.listeners.delete(listener);
-    if (bridge.listeners.size === 0) stopClient();
+    if (bridge.listeners.size === 0) stopClient("no open streams");
   };
 }
