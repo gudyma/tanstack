@@ -83,7 +83,25 @@ jobs:
           \`\`\`
 
           All settings (port, API URL, MQTT broker and credentials) are described in \`.env.example\`.
-          The MQTT password is stored encrypted: create a key and encrypt it with \`bun mqtt-password.mjs\`.
+
+          **MQTT password (must be encrypted):**
+          The server accepts only an encrypted \`MQTT_PASSWORD\`. With a plain-text password, in \`MQTT_PASSWORD\` or inside \`MQTT_URL\`, it does not connect to the broker. Leave \`MQTT_PASSWORD\` empty if the broker allows anonymous access.
+
+          1. Create a key file once, and keep it. Replacing it later makes the encrypted password unreadable.
+             \`\`\`bash
+             bun mqtt-password.mjs keygen mqtt-password.key
+             \`\`\`
+          2. Add this line to \`.env\`:
+             \`\`\`
+             MQTT_PASSWORD_KEY_FILE=mqtt-password.key
+             \`\`\`
+          3. Encrypt the password. It asks for it twice without showing it, then prints a line starting with \`MQTT_PASSWORD=enc:v1:\`. Put that line in \`.env\`.
+             \`\`\`bash
+             bun mqtt-password.mjs encrypt
+             \`\`\`
+          4. Start or restart the server. Its log should show \`MQTT_PASSWORD decrypted successfully\`, followed by the connection lines.
+
+          Make the key file readable only by the account that runs the server. The encryption only protects the password if the key is kept apart from \`.env\`: instead of the file, the key itself can be given as \`MQTT_PASSWORD_KEY\`, e.g. as a service or container secret.
           NOTES
           gh release create "$TAG" \
             "$ARCHIVE" "$ARCHIVE.sha256" \

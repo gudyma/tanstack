@@ -65,7 +65,6 @@ function isLoggedAttempt(attempt: number) {
 
 const PASSWORD_STATE = {
   none: "(none)",
-  plain: "<hidden, plain text>",
   encrypted: "<hidden, decrypted>",
 } as const;
 

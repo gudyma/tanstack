@@ -69,7 +69,7 @@ async function encrypt() {
   if (!password) throw new Error("the password is empty");
 
   console.log(`MQTT_PASSWORD=${encryptSecret(password, key)}`);
-  console.error("Put this line in .env in place of the plain-text MQTT_PASSWORD.");
+  console.error("Put this line in .env (the server accepts only an encrypted MQTT_PASSWORD).");
 }
 
 async function readStdin(): Promise<string> {

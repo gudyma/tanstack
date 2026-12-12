@@ -7,9 +7,9 @@
  *   MQTT_URL                  broker URL, e.g. mqtt://broker:1883 or ws://broker:8080/mqtt
  *                             (default ws://localhost:8080/mqtt)
  *   MQTT_USERNAME             broker user (optional)
- *   MQTT_PASSWORD             broker password (optional), encrypted as "enc:v1:..."
- *                             (see scripts/mqtt-password.ts); plain text still works
- *                             but is reported in the log
+ *   MQTT_PASSWORD             broker password (optional). Must be encrypted ("enc:v1:...",
+ *                             see scripts/mqtt-password.ts): with a plain-text password,
+ *                             or a password inside MQTT_URL, the bridge does not connect
  *   MQTT_PASSWORD_KEY         key that decrypts MQTT_PASSWORD (64 hex characters), or
  *   MQTT_PASSWORD_KEY_FILE    path to a file holding that key
  *   MQTT_TOPIC                topic prefix, subscribed as "<topic>/#" (default calcdata)
@@ -51,22 +51,36 @@ export interface MqttConfig {
   topic: string;
   username?: string;
   password?: string;
-  /** How MQTT_PASSWORD was given. */
-  passwordSource: "none" | "plain" | "encrypted";
+  /** Whether MQTT_PASSWORD was set (it is always encrypted when set). */
+  passwordSource: "none" | "encrypted";
   reconnectPeriod: number;
   rejectUnauthorized: boolean;
 }
 
 /**
  * Reads the MQTT settings and decrypts MQTT_PASSWORD.
- * Throws when an encrypted password cannot be decrypted.
+ * Throws when a password is given in plain text (in MQTT_PASSWORD or inside
+ * MQTT_URL) or when the encrypted password cannot be decrypted.
  */
 export function readMqttConfig(env: Env = process.env): MqttConfig {
+  const url = env.MQTT_URL || DEFAULTS.MQTT_URL;
+  if (redactUrl(url) !== url) {
+    throw new Error(
+      "MQTT_URL contains a plain-text password; remove it and set MQTT_PASSWORD, encrypted, instead",
+    );
+  }
+
   const rawPassword = env.MQTT_PASSWORD || "";
   let password: string | undefined;
   let passwordSource: MqttConfig["passwordSource"] = "none";
 
-  if (isEncrypted(rawPassword)) {
+  if (rawPassword && !isEncrypted(rawPassword)) {
+    throw new Error(
+      'MQTT_PASSWORD is in plain text; only an encrypted password ("enc:v1:...") is accepted. ' +
+        "Encrypt it with the mqtt-password tool (see .env.example)",
+    );
+  }
+  if (rawPassword) {
     let key: Buffer | null;
     try {
       key = loadKeyFromEnv(env, "MQTT_PASSWORD_KEY");
@@ -84,13 +98,10 @@ export function readMqttConfig(env: Env = process.env): MqttConfig {
       throw new Error(`cannot decrypt MQTT_PASSWORD: ${errorMessage(error)}`);
     }
     passwordSource = "encrypted";
-  } else if (rawPassword) {
-    password = rawPassword;
-    passwordSource = "plain";
   }
 
   return {
-    url: env.MQTT_URL || DEFAULTS.MQTT_URL,
+    url,
     topic: (env.MQTT_TOPIC || DEFAULTS.MQTT_TOPIC) + "/#",
     username: env.MQTT_USERNAME || undefined,
     password,
@@ -137,7 +148,7 @@ function describeValue(name: string, value: string | undefined): string {
 
 /**
  * Logs the runtime environment the server uses (secrets hidden) and checks
- * that MQTT_PASSWORD can be decrypted, so a bad key shows up at startup.
+ * the MQTT settings, so a plain-text password or a bad key shows up at startup.
  */
 export function logRuntimeEnv(env: Env = process.env) {
   const lines = describeEnv(["PORT", "API_URL", ...MQTT_ENV_VARS], env);
@@ -145,21 +156,12 @@ export function logRuntimeEnv(env: Env = process.env) {
     "[config] runtime environment (secrets hidden):\n" +
       lines.map((line) => "  " + line).join("\n"),
   );
-  if (env.MQTT_URL && redactUrl(env.MQTT_URL) !== env.MQTT_URL) {
-    console.warn(
-      "[config] MQTT_URL contains a plain-text password, which overrides MQTT_PASSWORD; move it to MQTT_PASSWORD",
-    );
-  }
   try {
     const config = readMqttConfig(env);
     if (config.passwordSource === "encrypted") {
       console.log("[config] MQTT_PASSWORD decrypted successfully");
-    } else if (config.passwordSource === "plain") {
-      console.warn(
-        "[config] MQTT_PASSWORD is stored in plain text; encrypt it with the mqtt-password tool (see .env.example)",
-      );
     }
   } catch (error) {
-    console.error(`[config] ${errorMessage(error)}`);
+    console.error(`[config] ${errorMessage(error)}; the MQTT bridge will not connect`);
   }
 }

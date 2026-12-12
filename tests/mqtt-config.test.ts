@@ -46,7 +46,7 @@ test("secrets: key formats and key file", () => {
   expect(() => loadKeyFromEnv({ K_FILE: join(dir, "missing") }, "K")).toThrow("K_FILE");
 });
 
-test("config: decrypts MQTT_PASSWORD, keeps plain text, explains failures", () => {
+test("config: decrypts MQTT_PASSWORD, rejects plain text, explains failures", () => {
   const encrypted = encryptSecret("secret", key);
   const config = readMqttConfig({ MQTT_PASSWORD: encrypted, MQTT_PASSWORD_KEY: keyHex, MQTT_USERNAME: "mira" });
   expect(config).toMatchObject({
@@ -58,7 +58,11 @@ test("config: decrypts MQTT_PASSWORD, keeps plain text, explains failures", () =
     reconnectPeriod: 1000,
     rejectUnauthorized: false,
   });
-  expect(readMqttConfig({ MQTT_PASSWORD: "plain" })).toMatchObject({ password: "plain", passwordSource: "plain" });
+  expect(() => readMqttConfig({ MQTT_PASSWORD: "plain" })).toThrow("MQTT_PASSWORD is in plain text");
+  expect(() => readMqttConfig({ MQTT_URL: "mqtt://mira:secret@broker:1883" })).toThrow(
+    "MQTT_URL contains a plain-text password",
+  );
+  expect(readMqttConfig({ MQTT_URL: "mqtt://mira@broker:1883" }).url).toBe("mqtt://mira@broker:1883");
   expect(readMqttConfig({})).toMatchObject({ password: undefined, passwordSource: "none" });
   expect(() => readMqttConfig({ MQTT_PASSWORD: encrypted })).toThrow("neither MQTT_PASSWORD_KEY");
   expect(() => readMqttConfig({ MQTT_PASSWORD: encrypted, MQTT_PASSWORD_KEY: generateKey() })).toThrow(
