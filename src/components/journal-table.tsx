@@ -1,3 +1,4 @@
+import { getJournalCount, getJournalRows } from "@/lib/serverFunctions";
 import { useEffect, useMemo, useState } from "react";
 
 import { format } from "date-fns";
@@ -123,8 +124,6 @@ export default function JournalTable({
     debugTable: false,
   });
 
-  const baseURL = process.env.API_URL || "http://localhost:5000";
-
   useEffect(() => {
     setData(undefined);
     setRowSelection({});
@@ -141,24 +140,16 @@ export default function JournalTable({
 
     async function loadTableData() {
       try {
-        const query = new URLSearchParams({
+        const range = {
           tank,
           start: startDate,
           end: endDate,
-        });
-        const countResponse = await fetch(`${baseURL}/api/tankDataCount?${query}`, {
+        };
+        const count = await getJournalCount({ data: range, signal: controller.signal });
+        const rows = await getJournalRows({
+          data: { ...range, limit: String(pageSize), offset: String(pageSize * pageIndex) },
           signal: controller.signal,
         });
-        if (!countResponse.ok) throw new Error("Failed to fetch count");
-        const count = await countResponse.json();
-
-        query.set("limit", String(pageSize));
-        query.set("offset", String(pageSize * pageIndex));
-        const response = await fetch(`${baseURL}/api/tankData?${query}`, {
-          signal: controller.signal,
-        });
-        if (!response.ok) throw new Error("Failed to fetch tank data");
-        const rows = await response.json();
 
         if (!controller.signal.aborted) {
           setData(rows);
@@ -178,7 +169,7 @@ export default function JournalTable({
 
     void loadTableData();
     return () => controller.abort();
-  }, [filters, pageIndex, pageSize, baseURL, onLoadingChange, dataLoadError]);
+  }, [filters, pageIndex, pageSize, onLoadingChange, dataLoadError]);
 
   return (
     <div className="flex w-full flex-wrap">

@@ -16,12 +16,11 @@ import { DateTimeRangePicker } from "@/components/ui/date-time-range-picker";
 import { createDiffReportPdf } from "@/lib/createDiffReportPdf";
 import { createSnapshotReportPdf } from "@/lib/createSnapshotReportPdf";
 import { Label } from "@/components/ui/label";
-import { TankMeasurement } from "./tank.types";
+import { getTankSnapshot } from "@/lib/serverFunctions";
 import { useIntlayer } from "react-intlayer";
 
 export default function ReportsSelection() {
   const content = useIntlayer("report-selection");
-  const baseUrl = import.meta.env.VITE_API_URL || "http://127.0.0.1:5000";
   const today: Date = new Date();
   const yesterday: Date = ((d) => new Date(d.setDate(d.getDate() - 1)))(
     new Date(),
@@ -68,14 +67,8 @@ export default function ReportsSelection() {
                   if (isGeneratingBaseReport) return;
                   setIsGeneratingBaseReport(true);
                   try {
-                    await fetch(
-                      baseUrl +
-                        `/api/report/nearestTankData?date=${baseDate.toISOString()}`,
-                    )
-                      .then((res) => (res.ok ? res.json() : Promise.reject()))
-                      .then((rows: TankMeasurement[]) => {
-                        return createSnapshotReportPdf(rows, baseDate);
-                      });
+                    const rows = await getTankSnapshot({ data: baseDate.toISOString() });
+                    await createSnapshotReportPdf(rows, baseDate);
                   } catch (error) {
                     console.error(
                       `Error loading /api/report/nearestTankData: ${error}`,
@@ -126,15 +119,7 @@ export default function ReportsSelection() {
                   setIsGeneratingDiffReport(true);
                   try {
                     const [startData, endData] = await Promise.all(
-                      [startDate, endDate].map(async (date): Promise<TankMeasurement[]> => {
-                        const response = await fetch(
-                          baseUrl + `/api/report/nearestTankData?date=${date.toISOString()}`,
-                        );
-                        if (!response.ok) {
-                          throw new Error(`Cannot load report data: ${response.status}`);
-                        }
-                        return response.json();
-                      }),
+                      [startDate, endDate].map((date) => getTankSnapshot({ data: date.toISOString() })),
                     );
                     await createDiffReportPdf(startData, endData, startDate, endDate);
                   } catch (error) {

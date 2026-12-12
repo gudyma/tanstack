@@ -7,12 +7,10 @@ import {
   checkTankMeasurements,
   type TankMeasurement,
 } from "@/components/tank.types";
-import { connectTankStream } from "@/lib/tank-stream";
-import { type TankInfoExtendedWithGrouping } from "@/i18n/dictionaries/columnsInterfaces";
+import { useCurrentTanks } from "@/lib/current-tanks";
 import { cn } from "@/lib/utils";
 
 import { exportToCSV, exportToXlsx } from "@/lib/exportUtils";
-import { useQuery } from "@tanstack/react-query";
 import {
   EyeIcon,
   FileTextIcon,
@@ -38,13 +36,11 @@ import { getColumns } from "@/i18n/dictionaries/get-dictionary";
 import TankDrawer from "@/components/tank-drawer";
 import { ColumnVisibilityMenu } from "@/components/column-visibility-menu";
 import { Button } from "@/components/ui/button";
-import { getTanks } from "@/lib/serverFunctions";
 // Key for localStorage persistence
 const VISIBILITY_STORAGE_KEY = "tank-table-column-visibility";
 
 export const Route = createFileRoute("/{-$locale}/table")({
   component: RouteComponent,
-  loader: () => getTanks(),
   head: ({ params }) => {
     const { locale } = params;
     const metaContent = getIntlayer("tableContent", locale);
@@ -59,7 +55,7 @@ export const Route = createFileRoute("/{-$locale}/table")({
 });
 
 function RouteComponent() {
-  const loaderData = Route.useLoaderData();
+  const { tanks, updatedAt } = useCurrentTanks();
 
   const content = useIntlayer("tableContent");
   const { locale } = useLocale();
@@ -73,19 +69,14 @@ function RouteComponent() {
 
   const empty: ColumnDef<
     typeof tankTableFeatures,
-    TankInfoExtendedWithGrouping
+    TankMeasurement
   >[] = [];
-  const [tanks, setTanks] = useState();
-  const [selectedTank, setSelectedTank] = useState<TankMeasurement>();
-  const [isConnected, setIsConnected] = useState(false);
   const [isMuted, setIsMuted] = useState(false);
   const [testcolumns, setColumns] = useState(empty);
 
-  // Live updates over SSE; the stream is closed when leaving the page.
-  useEffect(() => connectTankStream(setTanks, setIsConnected), []);
-
   useEffect(() => {
-    setAnimate(!animate);
+    if (!updatedAt) return;
+    setAnimate((previous) => !previous);
     const { is_error, is_warning } = checkTankMeasurements(tanks ?? []);
     if (is_warning && !isMuted) {
       try {
@@ -103,11 +94,7 @@ function RouteComponent() {
         console.error("Failed to play alarm:", error);
       }
     }
-  }, [tanks]);
-
-  const defaultData = useMemo(() => {
-    return [];
-  }, []);
+  }, [tanks, updatedAt]);
 
   const [columnResizeMode, setColumnResizeMode] =
     useState<ColumnResizeMode>("onChange");
@@ -147,7 +134,7 @@ function RouteComponent() {
 
   const table = useTable({
     features: tankTableFeatures,
-    data: tanks ?? defaultData,
+    data: tanks,
     columns: testcolumns,
     columnResizeMode,
     state: {
@@ -165,7 +152,7 @@ function RouteComponent() {
 
   const exportHeaders: string[] = useMemo(() => {
     return table.getAllColumns().map((column) => column.id.toString());
-  }, [tanks]);
+  }, [tanks, updatedAt]);
 
   const exportData = useMemo(() => {
     const buff = table
@@ -173,7 +160,7 @@ function RouteComponent() {
       .rows.map((row) => row.getAllCells().map((cell) => cell.getValue()));
 
     return buff;
-  }, [tanks]);
+  }, [tanks, updatedAt]);
 
   function checkStatus(values: TankMeasurement) {
     return (
@@ -315,12 +302,9 @@ function RouteComponent() {
                 key={row.id}
                 style={{ height: 35 }}
                 className={`mainFont text-center font-semibold${rowIndex % 2 === 1 ? " bg-muted" : ""}`}
-                onClick={async (value) => {
-                  setSelectedTank(row.original);
-                }}
               >
                 <td className="sticky bg-muted left-0 w-8 z-100">
-                  <TankDrawer values={selectedTank} className="flex">
+                  <TankDrawer values={row.original}>
                     {checkStatus(row.original)}
                     <SettingsIcon className="size-4" />
                   </TankDrawer>

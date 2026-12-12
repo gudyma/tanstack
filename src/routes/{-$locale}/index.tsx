@@ -10,16 +10,13 @@ import {
   checkTankMeasurements,
   getTankGridLayout,
   getTankGridPosition,
-  type TankMeasurement,
 } from "@/components/tank.types";
-import { connectTankStream } from "@/lib/tank-stream";
+import { useCurrentTanks } from "@/lib/current-tanks";
 import { Button } from "@/components/ui/button";
 import { Volume2Icon, VolumeOffIcon } from "lucide-react";
-import { getTanks } from "@/lib/serverFunctions";
 
 export const Route = createFileRoute("/{-$locale}/")({
   component: RouteComponent,
-  loader: () => getTanks(),
   head: ({ params }) => {
     const { locale } = params;
     const metaContent = getIntlayer("tankContent", locale);
@@ -34,10 +31,9 @@ export const Route = createFileRoute("/{-$locale}/")({
 });
 
 function RouteComponent() {
-  const loaderData = Route.useLoaderData();
+  const { tanks, updatedAt } = useCurrentTanks();
 
   const content = useIntlayer("tank-summary");
-  const [tanks, setTanks] = useState<TankMeasurement[]>(loaderData);
 
   const sumValues = tanks?.reduce(
     (acc, m) => {
@@ -77,18 +73,12 @@ function RouteComponent() {
       VaporMassSumVacuum: 0,
     },
   );
-  const [timeDataUpdated, setTimeDataUpdated] = useState<Date>();
   const [isMuted, setIsMuted] = useState(false);
-  const [isConnected, setIsConnected] = useState(false);
 
   const { rows, cols, positioned } = getTankGridLayout(tanks);
 
-  // Live updates over SSE; the stream is closed when leaving the page.
-  useEffect(() => connectTankStream(setTanks, setIsConnected), []);
-
   useEffect(() => {
-    if (!isConnected) return;
-    setTimeDataUpdated(new Date());
+    if (!updatedAt) return;
     const { is_error, is_warning } = checkTankMeasurements(tanks ?? []);
     if (is_warning && !isMuted) {
       try {
@@ -106,7 +96,7 @@ function RouteComponent() {
         console.error("Failed to play alarm:", error);
       }
     }
-  }, [tanks]);
+  }, [tanks, updatedAt]);
 
   return (
     <div className="flex min-h-screen w-full justify-between flex-col-reverse xl:flex-col z-2">
@@ -178,8 +168,8 @@ function RouteComponent() {
             <Meter
               value={sumValues?.ObservedVolumeSum ?? 0}
               max={sumValues?.FullVolumeSum ?? 0}
-              label={`${timeDataUpdated
-                  ? format(timeDataUpdated, "HH:mm:ss dd.MM")
+              label={`${updatedAt
+                  ? format(updatedAt, "HH:mm:ss dd.MM")
                   : "-"
                 } : ${content.Volume.value} `}
               valueLabel={

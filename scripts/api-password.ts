@@ -1,13 +1,13 @@
 /**
- * Creates the key for MQTT_PASSWORD and encrypts the password with it.
- * The server decrypts MQTT_PASSWORD at runtime (src/server/mqtt-config.server.ts).
+ * Creates the key for API_PASSWORD and encrypts the password with it.
+ * The server decrypts API_PASSWORD at runtime (src/server/api.server.ts).
  *
- *   bun scripts/mqtt-password.ts keygen [file]
- *   bun scripts/mqtt-password.ts encrypt
+ *   bun scripts/api-password.ts keygen [file]
+ *   bun scripts/api-password.ts encrypt
  *
- * The release archive ships this tool as mqtt-password.mjs.
+ * The release archive ships this tool as api-password.mjs.
  * Bun loads .env from the current folder, so "encrypt" finds
- * MQTT_PASSWORD_KEY or MQTT_PASSWORD_KEY_FILE there.
+ * API_PASSWORD_KEY or API_PASSWORD_KEY_FILE there.
  */
 import { relative } from "node:path";
 import { writeFileSync } from "node:fs";
@@ -18,21 +18,21 @@ import {
   loadKeyFromEnv,
 } from "../src/server/secrets.server";
 
-const self = `bun ${relative(process.cwd(), process.argv[1] ?? "mqtt-password.mjs")}`;
+const self = `bun ${relative(process.cwd(), process.argv[1] ?? "api-password.mjs")}`;
 
 const usage = `Usage:
   ${self} keygen [file]
       Create a key. Prints it, or writes it to a new file.
   ${self} encrypt
-      Encrypt the MQTT password with the key from MQTT_PASSWORD_KEY or
-      MQTT_PASSWORD_KEY_FILE (shell or .env). Type the password (hidden)
+      Encrypt the API password with the key from API_PASSWORD_KEY or
+      API_PASSWORD_KEY_FILE (shell or .env). Type the password (hidden)
       or pipe it on stdin.`;
 
 function keygen(file: string | undefined) {
   const key = generateKey();
   if (!file) {
     console.log(key);
-    console.error("Set it as MQTT_PASSWORD_KEY, or save it to a file named by MQTT_PASSWORD_KEY_FILE.");
+    console.error("Set it as API_PASSWORD_KEY, or save it to a file named by API_PASSWORD_KEY_FILE.");
     return;
   }
   try {
@@ -46,20 +46,20 @@ function keygen(file: string | undefined) {
     }
     throw error;
   }
-  console.error(`Key written to ${file}. Add to .env:\n  MQTT_PASSWORD_KEY_FILE=${file}`);
+  console.error(`Key written to ${file}. Add to .env:\n  API_PASSWORD_KEY_FILE=${file}`);
 }
 
 async function encrypt() {
-  const key = loadKeyFromEnv(process.env, "MQTT_PASSWORD_KEY");
+  const key = loadKeyFromEnv(process.env, "API_PASSWORD_KEY");
   if (!key) {
     throw new Error(
-      `MQTT_PASSWORD_KEY or MQTT_PASSWORD_KEY_FILE is not set. Create a key with "${self} keygen".`,
+      `API_PASSWORD_KEY or API_PASSWORD_KEY_FILE is not set. Create a key with "${self} keygen".`,
     );
   }
 
   let password: string;
   if (process.stdin.isTTY) {
-    password = await readHidden("MQTT password: ");
+    password = await readHidden("API password: ");
     if ((await readHidden("Repeat password: ")) !== password) {
       throw new Error("the passwords do not match");
     }
@@ -68,8 +68,8 @@ async function encrypt() {
   }
   if (!password) throw new Error("the password is empty");
 
-  console.log(`MQTT_PASSWORD=${encryptSecret(password, key)}`);
-  console.error("Put this line in .env (the server accepts only an encrypted MQTT_PASSWORD).");
+  console.log(`API_PASSWORD=${encryptSecret(password, key)}`);
+  console.error("Put this line in .env (the server accepts only an encrypted API_PASSWORD).");
 }
 
 async function readStdin(): Promise<string> {

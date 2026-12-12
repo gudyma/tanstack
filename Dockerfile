@@ -33,7 +33,7 @@ ENV NODE_ENV=production \
 # Built Nitro/TanStack output
 COPY --from=build /app/.output ./.output
 
-# Runtime dependencies (pg, mqtt, etc.)
+# Runtime dependencies
 COPY --from=build /app/node_modules ./node_modules
 
 # (Optional) just for metadata/debugging

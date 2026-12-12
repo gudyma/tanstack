@@ -102,7 +102,7 @@ type GraphParameterKey =
   | "vaporMassVacuum"
   | "vaporMass"
   | "totalMass";
-import { getTanks } from "@/lib/serverFunctions";
+import { getParameterRows, getTanks } from "@/lib/serverFunctions";
 
 export const Route = createFileRoute("/{-$locale}/journal")({
   component: RouteComponent,
@@ -240,7 +240,6 @@ function RouteComponent() {
       })),
     [localizeParameters, parameters, parameterData],
   );
-  const baseURL = process.env.API_URL || "http://localhost:5000";
   const dataLoadError = content.DataLoadError.value;
   const parameterLoadError = content.ParameterDataLoadError.value;
 
@@ -258,7 +257,7 @@ function RouteComponent() {
     async function loadGraphData() {
       try {
         const { data, failures } = await loadJournalGraphData(
-          baseURL,
+          getParameterRows,
           filters,
           parameters,
           controller.signal,
@@ -288,7 +287,7 @@ function RouteComponent() {
 
     void loadGraphData();
     return () => controller.abort();
-  }, [appliedFilters, parameters, baseURL, dataLoadError, parameterLoadError]);
+  }, [appliedFilters, parameters, dataLoadError, parameterLoadError]);
 
   const boxRef = useRef<HTMLDivElement>(null);
   const [width, setWidth] = useState(0);

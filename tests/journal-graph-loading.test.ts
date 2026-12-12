@@ -15,34 +15,32 @@ const parameters: JournalGraphParameter[] = [
   { value: "pressure", label: "Pressure", axis: "right" },
 ];
 
+type LoadRows = Parameters<typeof loadJournalGraphData>[0];
+
 async function withFetch(
-  response: (url: URL) => Response | Promise<Response>,
-  run: () => Promise<void>,
+  response: (params: URLSearchParams) => Response | Promise<Response>,
+  run: (getRows: LoadRows) => Promise<void>,
 ) {
-  const originalFetch = globalThis.fetch;
-  globalThis.fetch = (async (input) => response(new URL(
-    input instanceof Request ? input.url : String(input),
-  ))) as typeof fetch;
-  try {
-    await run();
-  } finally {
-    globalThis.fetch = originalFetch;
-  }
+  await run(async ({ data }) => {
+    const result = await response(new URLSearchParams(data));
+    if (!result.ok) throw new Error(`HTTP ${result.status}`);
+    return result.json();
+  });
 }
 
 test("plots successful parameters on both axes despite HTTP and network failures", async () => {
   const level = [{ timestamp: filters.startDate, parameter: "12" }];
   const pressure = [{ timestamp: filters.startDate, parameter: "1.2" }];
-  await withFetch((url) => {
-    switch (url.searchParams.get("parameter")) {
+  await withFetch((params) => {
+    switch (params.get("parameter")) {
       case "product_level": return Response.json(level);
       case "sediment_level": return new Response("Unavailable", { status: 503 });
       case "product_temperature": throw new TypeError("Network error");
       default: return Response.json(pressure);
     }
-  }, async () => {
+  }, async (getRows) => {
     const { data, failures } = await loadJournalGraphData(
-      "http://localhost:5000", filters, parameters, new AbortController().signal,
+      getRows, filters, parameters, new AbortController().signal,
     );
     assert.deepEqual(failures.map(({ parameter }) => parameter.value), [
       "sediment_level", "product_temperature",
@@ -60,15 +58,15 @@ test("plots successful parameters on both axes despite HTTP and network failures
 
 test("invalid JSON or response shape does not discard another parameter's data", async () => {
   const rows = [{ timestamp: filters.startDate, parameter: 0 }];
-  await withFetch((url) => {
-    switch (url.searchParams.get("parameter")) {
+  await withFetch((params) => {
+    switch (params.get("parameter")) {
       case "product_level": return new Response("invalid JSON");
       case "sediment_level": return Response.json({ error: "Invalid parameter" });
       default: return Response.json(rows);
     }
-  }, async () => {
+  }, async (getRows) => {
     const { data, failures } = await loadJournalGraphData(
-      "http://localhost:5000", filters, parameters.slice(0, 3), new AbortController().signal,
+      getRows, filters, parameters.slice(0, 3), new AbortController().signal,
     );
     assert.deepEqual(data, { product_temperature: rows });
     assert.deepEqual(failures.map(({ parameter }) => parameter.value), [
@@ -78,9 +76,9 @@ test("invalid JSON or response shape does not discard another parameter's data",
 });
 
 test("all failed requests return no data and identify every failed parameter", async () => {
-  await withFetch(() => new Response(null, { status: 500 }), async () => {
+  await withFetch(() => new Response(null, { status: 500 }), async (getRows) => {
     const result = await loadJournalGraphData(
-      "http://localhost:5000", filters, parameters, new AbortController().signal,
+      getRows, filters, parameters, new AbortController().signal,
     );
     assert.deepEqual(result.data, {});
     assert.deepEqual(result.failures.map(({ parameter }) => parameter), parameters);
@@ -92,14 +90,14 @@ test("a later retry can load parameters that previously failed", async () => {
   await withFetch(() => failing
     ? new Response(null, { status: 500 })
     : Response.json([{ timestamp: filters.startDate, parameter: "42" }]),
-  async () => {
+  async (getRows) => {
     const first = await loadJournalGraphData(
-      "http://localhost:5000", filters, parameters, new AbortController().signal,
+      getRows, filters, parameters, new AbortController().signal,
     );
     assert.equal(first.failures.length, 4);
     failing = false;
     const retry = await loadJournalGraphData(
-      "http://localhost:5000", filters, parameters, new AbortController().signal,
+      getRows, filters, parameters, new AbortController().signal,
     );
     assert.deepEqual(retry.failures, []);
     assert.equal(Object.keys(retry.data).length, 4);
@@ -109,10 +107,10 @@ test("a later retry can load parameters that previously failed", async () => {
 test("cancellation discards late results from an obsolete graph request", async () => {
   let resolveResponse!: (response: Response) => void;
   const response = new Promise<Response>((resolve) => { resolveResponse = resolve; });
-  await withFetch(() => response, async () => {
+  await withFetch(() => response, async (getRows) => {
     const controller = new AbortController();
     const loading = loadJournalGraphData(
-      "http://localhost:5000", filters, parameters.slice(0, 1), controller.signal,
+      getRows, filters, parameters.slice(0, 1), controller.signal,
     );
     controller.abort();
     resolveResponse(Response.json([{ timestamp: filters.startDate, parameter: "42" }]));

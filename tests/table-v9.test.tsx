@@ -7,11 +7,13 @@ import {
   functionalUpdate,
   useTable,
   type ReactTable,
+  type RowData,
   type TableFeatures,
   type TableOptions,
 } from "@tanstack/react-table";
 import { journalTableFeatures } from "../src/lib/journal-table-features";
 import { tankTableFeatures } from "../src/lib/tank-table-features";
+import type { TankMeasurement } from "../src/components/tank.types";
 import type { TankInfoExtendedWithGrouping } from "../src/i18n/dictionaries/columnsInterfaces";
 import * as en from "../src/i18n/dictionaries/en-columns";
 import * as uk from "../src/i18n/dictionaries/uk-columns";
@@ -19,11 +21,11 @@ import TablePagination from "../src/components/table-pagination";
 
 type MeasurementTable = ReactTable<
   typeof tankTableFeatures,
-  TankInfoExtendedWithGrouping
+  TankMeasurement
 >;
 type MeasurementOptions = TableOptions<
   typeof tankTableFeatures,
-  TankInfoExtendedWithGrouping
+  TankMeasurement
 >;
 type JournalOptions = TableOptions<
   typeof journalTableFeatures,
@@ -45,11 +47,11 @@ const data = [
   TotalObservedVolume: row.volume,
 }));
 
-function createTable<TFeatures extends TableFeatures>(
-  options: TableOptions<TFeatures, TankInfoExtendedWithGrouping>,
+function createTable<TFeatures extends TableFeatures, TRow extends RowData>(
+  options: TableOptions<TFeatures, TRow>,
 ) {
   const captured: {
-    table?: ReactTable<TFeatures, TankInfoExtendedWithGrouping>;
+    table?: ReactTable<TFeatures, TRow>;
   } = {};
   function Harness() {
     captured.table = useTable(options);
@@ -64,7 +66,12 @@ function createTankTable(options: Partial<MeasurementOptions> = {}) {
   return createTable({
     features: tankTableFeatures,
     columns: uk.tankTableColumns,
-    data,
+    data: data.map((row) => ({
+      ...row,
+      value: row.id,
+      park_id: row.park,
+      timestamp: row.timestamp.toISOString(),
+    })),
     ...options,
   });
 }

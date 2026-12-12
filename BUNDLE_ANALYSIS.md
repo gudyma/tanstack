@@ -15,7 +15,6 @@ bun run analyze
 |---|---:|---:|---|
 | `pdfmake` (+ `vfs_fonts`) | 2 874 KB | **888 KB** | lazy (`import()` при експорті PDF) |
 | `xlsx` 0.18.5 | 700 KB | **171 KB** | lazy (`import()` при експорті Excel) |
-| `mqtt` (+ polyfills `readable-stream`, `bl`, `buffer`…) | 460 KB | **120 KB** | **одразу** на `/` і `/table` |
 | `react-dom` | 450 KB | 85 KB | одразу (неминуче) |
 | `date-fns` (було 2 копії) | 150 KB | 56 KB | одразу (date-time-range-picker) |
 | `@tanstack/table-core` | 141 KB | 40 KB | одразу |
@@ -42,7 +41,6 @@ bun run analyze
 
 | Етап | Зміна | Ефект (gzip) |
 |---|---|---|
-| 1 | `mqtt` через `await import()` в `initializeTanksAndMqtt` | −107 KB з початкового JS на `/` і `/table` |
 | 2 | Власний VFS для pdfmake: Roboto Regular + Medium, latin + cyrillic (`bun run build:pdf-fonts`) | шрифти 469 → 111 KB при експорті PDF |
 | 3 | `xlsx` 0.18.5 → `write-excel-file` | 144 → 21 KB при експорті Excel, без вразливої залежності |
 | 4 | `zod` → `zod/mini` (`src/lib/zod.ts`), одна копія `@tanstack/store` | zod 27 → 8.6 KB; store ×4 → ×1 |
@@ -57,16 +55,8 @@ bun run analyze
 
 ### 🔴 Високий пріоритет
 
-**3.1. MQTT: ліниве завантаження або легший клієнт (−120 KB gzip з першого рендеру)**
-`mqtt` імпортується статично в `src/lib/mqtt.ts` і в роутах `index.tsx` / `table.tsx`
-(там потрібен лише тип — замінити на `import type`). Варіанти:
-- `const { default: mqtt } = await import("mqtt")` всередині `initializeTanksAndMqtt` —
-  з'єднання все одно встановлюється після гідратації, тож UX не зміниться;
-- замінити на легкий WebSocket-клієнт без Node-поліфілів (напр. `u8-mqtt`, ~10 KB) —
-  у браузері `mqtt.js` завжди тягне `readable-stream`, `buffer`, `events` (~110 KB gzip навіть у `dist/mqtt.esm.js`).
-
-Також у той самий чанк потрапили `tank-drawer.tsx` і `@tanstack/form-core` (~25 KB gzip),
-бо вони спільні для `/` і `/table`. Drawer варто рендерити через `React.lazy` лише при відкритті.
+Компоненти `tank-drawer.tsx` і `@tanstack/form-core` (~25 KB gzip) спільні для `/` і `/table`.
+Drawer варто рендерити через `React.lazy` лише при відкритті.
 
 **3.2. pdfmake: 888 KB gzip при першому експорті PDF**
 - `vfs_fonts` (469 KB gzip) — це base64 Roboto у 4 начертаннях. Згенерувати власний VFS
@@ -104,8 +94,5 @@ bun run analyze
 
 ## 4. Окремо: безпека
 
-✅ Вирішено (етап 6): браузер більше не підключається до MQTT-брокера напряму.
-Сервер Nitro тримає одне з'єднання з брокером (`src/server/mqtt-bridge.server.ts`)
-з обліковими даними зі змінних оточення під час запуску (`MQTT_URL`, `MQTT_USERNAME`,
-`MQTT_PASSWORD`, `MQTT_TOPIC`, `MQTT_RECONNECT_PERIOD`, `MQTT_REJECT_UNAUTHORIZED`)
-і передає дані в браузер через SSE (`/api/tanks/stream`). Бібліотеки `mqtt` у клієнті немає.
+Браузер отримує поточні вимірювання через TanStack Query з `/api/current` сервісу MIRA.PollMQTT щосекунди.
+Сервер додає облікові дані до запитів REST API. Налаштування описано в `release/.env.example`.

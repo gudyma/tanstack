@@ -1,4 +1,5 @@
 "use client";
+import { getTankContent, writeDensity } from "@/lib/serverFunctions";
 import React, { useState, useMemo, useEffect } from "react";
 import {
   useTable,
@@ -232,8 +233,6 @@ const mapApiRowToTableRow = (row: TanksContentApiRow): TableRowData => ({
 });
 
 export default function EditableTable() {
-  const baseUrl = import.meta.env.VITE_API_URL || "http://127.0.0.1:5000";
-
   const translation = useIntlayer("editable-table");
   const { locale } = useLocale();
 
@@ -298,10 +297,7 @@ export default function EditableTable() {
 
   const loadTanks = async () => {
     try {
-      const res = await fetch(baseUrl + "/api/tanksContentInfo");
-      if (!res.ok) throw new Error("Failed to fetch tank content info");
-
-      const rows: TanksContentApiRow[] = await res.json();
+      const rows: TanksContentApiRow[] = await getTankContent();
       const mapped = rows.map(mapApiRowToTableRow);
       setData(mapped);
       setOriginalData(mapped.map((row) => ({ ...row })));
@@ -479,17 +475,15 @@ export default function EditableTable() {
             : null,
         };
 
-        const requestUrl = new URL("/api/writeDensityWithMolar", baseUrl);
+        const fields: Record<string, string> = {};
         Object.entries(payload).forEach(([key, value]) => {
           if (value !== null && value !== undefined) {
-            requestUrl.searchParams.set(key, String(value));
+            fields[key] = String(value);
           }
         });
 
-        const response = await fetch(requestUrl, {
-          method: "POST",
-        });
-        if (!response.ok) {
+        const saved = await writeDensity({ data: fields });
+        if (!saved) {
           toast.error("Не вдалося записати дані. Перевірте підключення.");
         } else {
           toast.success(

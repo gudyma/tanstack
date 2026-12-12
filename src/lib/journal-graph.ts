@@ -17,26 +17,25 @@ export interface JournalGraphSeries extends JournalGraphParameter {
 }
 
 export async function loadJournalGraphData(
-  baseURL: string,
+  getRows: (options: {
+    data: { tank: string; start: string; end: string; parameter: string };
+    signal: AbortSignal;
+  }) => Promise<unknown>,
   filters: JournalFilters,
   parameters: JournalGraphParameter[],
   signal: AbortSignal,
 ) {
   signal.throwIfAborted();
   const results = await Promise.allSettled(parameters.map(async (parameter) => {
-    const query = new URLSearchParams({
-      tank: filters.tank,
-      start: filters.startDate,
-      end: filters.endDate,
-      parameter: parameter.value,
-    });
-    const response = await fetch(`${baseURL}/api/tankDataByParameter?${query}`, {
+    const rows = await getRows({
+      data: {
+        tank: filters.tank,
+        start: filters.startDate,
+        end: filters.endDate,
+        parameter: parameter.value,
+      },
       signal,
     });
-    if (!response.ok) {
-      throw new Error(`Failed to fetch parameter data: HTTP ${response.status}`);
-    }
-    const rows = await response.json();
     if (!Array.isArray(rows)) throw new Error("Invalid parameter data response");
     return rows as TankParameterData[];
   }));

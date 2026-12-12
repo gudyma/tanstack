@@ -39,11 +39,10 @@ jobs:
 
       # VITE_* variables are baked into the client bundle at build time.
       # Set them under Settings → Secrets and variables → Actions → Variables.
-      # MQTT_* and API_URL are runtime settings: set them where the server runs.
+      # API_* settings are read at runtime.
       - name: Build
         run: bun run build
         env:
-          VITE_API_URL: ${{ vars.VITE_API_URL }}
           VITE_UI_TYPE: ${{ vars.VITE_UI_TYPE }}
 
       - name: Compute version
@@ -58,8 +57,8 @@ jobs:
         run: |
           # Runtime configuration template, see release/.env.example
           cp release/.env.example .output/.env.example
-          # Tool that encrypts MQTT_PASSWORD (scripts/mqtt-password.ts)
-          bun build scripts/mqtt-password.ts --target=bun --outfile .output/mqtt-password.mjs
+          # Tool that encrypts API_PASSWORD (scripts/api-password.ts)
+          bun build scripts/api-password.ts --target=bun --outfile .output/api-password.mjs
           cd .output
           zip -r -q "../${{ steps.version.outputs.archive }}" .
           cd ..
@@ -82,26 +81,9 @@ jobs:
           bun server/index.mjs
           \`\`\`
 
-          All settings (port, API URL, MQTT broker and credentials) are described in \`.env.example\`.
-
-          **MQTT password (must be encrypted):**
-          The server accepts only an encrypted \`MQTT_PASSWORD\`. With a plain-text password, in \`MQTT_PASSWORD\` or inside \`MQTT_URL\`, it does not connect to the broker. Leave \`MQTT_PASSWORD\` empty if the broker allows anonymous access.
-
-          1. Create a key file once, and keep it. Replacing it later makes the encrypted password unreadable.
-             \`\`\`bash
-             bun mqtt-password.mjs keygen mqtt-password.key
-             \`\`\`
-          2. Add this line to \`.env\`:
-             \`\`\`
-             MQTT_PASSWORD_KEY_FILE=mqtt-password.key
-             \`\`\`
-          3. Encrypt the password. It asks for it twice without showing it, then prints a line starting with \`MQTT_PASSWORD=enc:v1:\`. Put that line in \`.env\`.
-             \`\`\`bash
-             bun mqtt-password.mjs encrypt
-             \`\`\`
-          4. Start or restart the server. Its log should show \`MQTT_PASSWORD decrypted successfully\`, followed by the connection lines.
-
-          Make the key file readable only by the account that runs the server. The encryption only protects the password if the key is kept apart from \`.env\`: instead of the file, the key itself can be given as \`MQTT_PASSWORD_KEY\`, e.g. as a service or container secret.
+          Set the upstream API URL and Basic auth username in \`.env\`. Follow
+          \`.env.example\` to generate a key and encrypt the API password using
+          the included \`api-password.mjs\` tool. Restart the server to apply changes.
           NOTES
           gh release create "$TAG" \
             "$ARCHIVE" "$ARCHIVE.sha256" \

@@ -5,7 +5,7 @@ import {
   type MeasurementColumnDef,
 } from "./measurement-columns";
 import { formatInTimeZone } from "date-fns-tz";
-import type { TankInfoExtendedWithGrouping } from "./columnsInterfaces";
+import type { TankMeasurement } from "@/components/tank.types";
 
 const measurementColumns: MeasurementColumnDef[] = [
   {
@@ -454,7 +454,7 @@ const endColumns: MeasurementColumnDef[] = [
 
 export const tankTableColumns: ColumnDef<
   typeof tankTableFeatures,
-  TankInfoExtendedWithGrouping
+  TankMeasurement
 >[] = startColumns.concat(measurementColumns).concat(endColumns);
 
 export const tankExportHeaders: string[] = tankTableColumns.map((item) =>

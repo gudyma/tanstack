@@ -7,18 +7,19 @@ import type {
 import type { ReactNode } from "react";
 import type { journalTableFeatures } from "@/lib/journal-table-features";
 import type { tankTableFeatures } from "@/lib/tank-table-features";
+import type { TankMeasurement } from "@/components/tank.types";
 import type { TankInfoExtendedWithGrouping } from "./columnsInterfaces";
 
 // Shared renderers need only the value, not a particular table's feature APIs.
 type MeasurementCell = ColumnDefTemplate<
   Pick<
-    CellContext<typeof tankTableFeatures, TankInfoExtendedWithGrouping>,
+    CellContext<typeof tankTableFeatures, TankMeasurement>,
     "getValue"
   >
 >;
 
 export type MeasurementColumnDef = Pick<
-  AccessorKeyColumnDef<typeof tankTableFeatures, TankInfoExtendedWithGrouping>,
+  AccessorKeyColumnDef<typeof tankTableFeatures, TankMeasurement>,
   "accessorKey" | "id" | "size" | "minSize" | "enableGrouping" | "aggregationFn"
 > & {
   header?: string | (() => ReactNode);

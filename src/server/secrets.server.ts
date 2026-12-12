@@ -1,11 +1,11 @@
 /**
- * Encryption for secrets kept in environment variables (MQTT_PASSWORD).
+ * Encryption for secrets kept in environment variables (API_PASSWORD).
  *
  * An encrypted value looks like "enc:v1:<base64url>" and holds the output of
  * AES-256-GCM: 12-byte IV | 16-byte authentication tag | ciphertext.
  * The 256-bit key is stored apart from the value, either inline in
- * <NAME> or in a file named by <NAME>_FILE (e.g. MQTT_PASSWORD_KEY and
- * MQTT_PASSWORD_KEY_FILE). Use scripts/mqtt-password.ts to create a key and
+ * <NAME> or in a file named by <NAME>_FILE (e.g. API_PASSWORD_KEY and
+ * API_PASSWORD_KEY_FILE). Use scripts/api-password.ts to create a key and
  * to encrypt a password.
  */
 import { createCipheriv, createDecipheriv, randomBytes } from "node:crypto";

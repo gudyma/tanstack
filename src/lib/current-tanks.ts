@@ -1,14 +1,7 @@
+import { getCurrentTanks } from "@/lib/serverFunctions";
+import { useQuery } from "@tanstack/react-query";
 import type { TankMeasurement } from "@/components/tank.types";
 
-/**
- * Live tank data from the app's own server (Server-Sent Events).
- *
- * The server keeps the MQTT connection and broker credentials
- * (see src/server/mqtt-bridge.server.ts); the browser only talks HTTP.
- */
-const STREAM_URL = "/api/tanks/stream";
-
-/** Adds the derived fields the UI needs to a raw MQTT tank payload. */
 export function extendTankData(tankData: any[]): TankMeasurement[] {
   return tankData.map((item: any) => {
     const maxLevel = item.max_graduration_level ?? 0;
@@ -75,41 +68,19 @@ export function extendTankData(tankData: any[]): TankMeasurement[] {
   });
 }
 
-/**
- * Opens the tank stream and feeds it into React state.
- * `isConnected` is true while both the stream and the server's broker link are up.
- * Returns a cleanup function that closes the stream.
- */
-export function connectTankStream(
-  setTanks: React.Dispatch<React.SetStateAction<TankMeasurement[] | undefined>>,
-  setIsConnected: React.Dispatch<React.SetStateAction<boolean>>,
-): () => void {
-  const source = new EventSource(STREAM_URL);
+const emptyTanks: TankMeasurement[] = [];
 
-  source.addEventListener("tanks", (event) => {
-    try {
-      const tankData = JSON.parse((event as MessageEvent<string>).data);
-      const extended = Array.isArray(tankData) ? extendTankData(tankData) : [];
-      setTanks(extended);
-    } catch (error) {
-      console.error("Invalid tank data:", error);
-    }
+export function useCurrentTanks() {
+  const query = useQuery({
+    queryKey: ["tanks", "current"],
+    queryFn: async ({ signal }) => {
+      const rows = await getCurrentTanks({ signal });
+      if (!Array.isArray(rows)) throw new Error("Expected current tanks to be an array");
+      return extendTankData(rows);
+    },
+    refetchInterval: 1000,
+    refetchIntervalInBackground: true,
+    retry: false,
   });
-
-  source.addEventListener("status", (event) => {
-    try {
-      const { connected } = JSON.parse((event as MessageEvent<string>).data);
-      setIsConnected(Boolean(connected));
-    } catch (error) {
-      console.error("Invalid status event:", error);
-    }
-  });
-
-  // EventSource reconnects by itself; just reflect the outage in the UI.
-  source.addEventListener("error", () => setIsConnected(false));
-
-  return () => {
-    source.close();
-    setIsConnected(false);
-  };
+  return { tanks: query.data ?? emptyTanks, updatedAt: query.dataUpdatedAt };
 }

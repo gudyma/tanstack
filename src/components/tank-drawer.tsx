@@ -1,5 +1,6 @@
 "use client";
 
+import { saveTankSettings } from "@/lib/serverFunctions";
 import { useForm } from "@tanstack/react-form";
 import { useState } from "react";
 import { z } from "@/lib/zod";
@@ -43,8 +44,6 @@ import { cn } from "@/lib/utils";
 import { toast } from "sonner";
 import { useIntlayer } from "react-intlayer";
 
-const API_BASE_URL = import.meta.env.VITE_API_URL || "http://127.0.0.1:5000";
-
 interface TankDrawerProps {
   values: TankMeasurement;
 }
@@ -87,8 +86,7 @@ function TankDrawerElements({ values }: TankDrawerProps) {
         return;
       }
 
-      const url = new URL("/api/tankSettings", API_BASE_URL);
-      url.searchParams.set("tank", String(tankIdentifier));
+      const fields: Record<string, string> = { tank: String(tankIdentifier) };
 
       (
         [
@@ -99,25 +97,21 @@ function TankDrawerElements({ values }: TankDrawerProps) {
         ] satisfies Array<keyof TankSettingsForm>
       ).forEach((field) => {
         const fieldValue = value[field];
-        if (fieldValue !== null && fieldValue !== undefined) {
-          url.searchParams.set(field, String(fieldValue));
-        } else {
-          url.searchParams.set(field, "0");
-        }
+        fields[field] = String(fieldValue ?? 0);
       });
 
       const savedMass = values.product_mass;
       if (savedMass !== null && savedMass !== undefined) {
-        url.searchParams.set("saved_mass", String(savedMass));
+        fields.saved_mass = String(savedMass);
       }
 
       const savedVolume = values.gross_observed_volume;
       if (savedVolume !== null && savedVolume !== undefined) {
-        url.searchParams.set("saved_volume", String(savedVolume));
+        fields.saved_volume = String(savedVolume);
       }
       try {
-        const response = await fetch(url, { method: "POST" });
-        if (!response.ok) {
+        const saved = await saveTankSettings({ data: fields });
+        if (!saved) {
           throw new Error("Failed to save tank settings");
         }
 
