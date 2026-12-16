@@ -1,6 +1,6 @@
 import * as React from "react";
 import { ChevronLeft, ChevronRight } from "lucide-react";
-import { DayPicker, type DayButton, type DayPickerProps } from "react-day-picker";
+import { DayPicker, type DayButton, type DayPickerProps } from "@daypicker/react";
 
 import { Button, buttonVariants } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
