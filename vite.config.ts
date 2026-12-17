@@ -28,28 +28,28 @@ export default defineConfig({
     intlayer(),
     ...(analyze
       ? [
-          clientOnly(
-            visualizer({
-              filename: "stats/client.html",
-              template: "treemap",
-              gzipSize: true,
-              brotliSize: true,
-            }),
-          ),
-          clientOnly(
-            visualizer({
-              filename: "stats/client.json",
-              template: "raw-data",
-              gzipSize: true,
-            }),
-          ),
-        ]
+        clientOnly(
+          visualizer({
+            filename: "stats/client.html",
+            template: "treemap",
+            gzipSize: true,
+            brotliSize: true,
+          }),
+        ),
+        clientOnly(
+          visualizer({
+            filename: "stats/client.json",
+            template: "raw-data",
+            gzipSize: true,
+          }),
+        ),
+      ]
       : []),
   ],
   resolve: {
     tsconfigPaths: true,
     alias: {
-      "@": path.resolve(__dirname, "./src"),
+      "@": path.resolve(import.meta.dirname, "./src"),
     },
   },
   build: {
@@ -60,6 +60,22 @@ export default defineConfig({
   },
   nitro: {
     preset: "bun",
+    plugins: ["./src/server/plugins/mqtt.ts"],
+    rolldownConfig: {
+      // Libraries (radix, TanStack, sonner, vaul, cmdk) start with "use client".
+      // That directive only matters for React Server Components, which this app
+      // does not use, so drop the bundler's notice that it is ignored. All other
+      // logs go on to nitro's own warning filter.
+      onLog(level, log, handler) {
+        if (
+          log.code === "MODULE_LEVEL_DIRECTIVE" &&
+          log.message.includes('"use client"')
+        ) {
+          return;
+        }
+        handler(level, log);
+      },
+    },
     prerender: {
       routes: ["/", "/tank", "/table"],
     },
